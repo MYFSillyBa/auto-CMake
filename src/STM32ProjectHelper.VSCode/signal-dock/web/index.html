@@ -22,9 +22,13 @@
       </div>
       <button id="connect" class="primary"><span data-t="连接">连接</span></button>
       <button id="startDemo" data-action="demo" data-t="运行示例">运行示例</button>
-      <button id="recordData" disabled>开始记录</button>
-      <button id="clearSamples" class="danger" data-action="clearSamples" data-t="清除数据" disabled>清除数据</button>
+      <div class="capture-controls">
+        <button id="recordData" disabled>开始记录</button>
+        <button id="clearSamples" class="danger" data-action="clearSamples" data-t="清除数据" disabled>清除数据</button>
+      </div>
       <div class="toolbar-menus">
+        <button id="toggleInspector" type="button" data-t="实时通道" aria-controls="inspector" aria-expanded="false">实时通道</button>
+        <button id="toggleTerminal" type="button" data-t="终端" aria-controls="terminal" aria-expanded="false">终端</button>
         <details class="menu">
           <summary data-t="文件">文件</summary>
           <div class="menu-items">
@@ -59,8 +63,6 @@
       <button data-sidebar="instruments" title="控件" data-title="控件">◫</button>
       <button data-sidebar="commands" title="命令" data-title="命令">⌘</button>
       <button data-sidebar="connection" title="连接" data-title="连接">⇆</button>
-      <button id="toggleTerminal" title="终端" data-title="终端">›_</button>
-      <button id="toggleInspector" title="实时通道" data-title="实时通道" aria-label="实时通道" data-label="实时通道" aria-controls="inspector" aria-expanded="false">☷</button>
       <button data-action="appearance" class="rail-bottom" title="设置" data-title="设置">⚙</button>
     </nav>
     <aside id="sidebar" class="sidebar panel" aria-label="工具侧栏" data-label="工具侧栏"></aside>
@@ -81,9 +83,8 @@
       </div>
     </main>
     <aside id="inspector" class="inspector panel" aria-label="检查器" data-label="检查器">
-      <div class="panel-heading"><span data-t="检查器">检查器</span><span id="channelCount" class="pill">0 CH</span></div>
+      <div class="panel-heading"><span data-t="实时通道">实时通道</span><span id="channelCount" class="pill">0 CH</span></div>
       <section class="live-channels" aria-label="实时通道" data-label="实时通道">
-        <div class="subheading" data-t="实时通道">实时通道</div>
         <div id="waveChannelToolbar" class="wave-channel-toolbar" hidden>
           <select id="waveChannelTarget" aria-label="选择波形图" data-label="选择波形图"></select>
           <div id="waveChannelActions" class="wave-channel-actions">

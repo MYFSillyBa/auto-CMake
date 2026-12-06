@@ -2,6 +2,9 @@
 (() => {
   const vscode = acquireVsCodeApi();
   const content = document.getElementById('content');
+  const status = document.getElementById('status');
+  const navigation = document.getElementById('navigation');
+  const navigationPill = navigation.querySelector('.u039-pill');
   const signalsRegion = document.getElementById('signals-region');
   let signalsFrame, requestingSignals;
   let lastWorkbenchPage = 'overview';
@@ -91,10 +94,23 @@
     const view = local, details = element('details'); details.dataset.detail = key; details.open = view.details.get(key) || false;
     details.append(element('summary', title)); details.addEventListener('toggle', () => view.details.set(key, details.open)); parent.append(details); return details;
   };
+  // Lucian UX/UI Prompt #044 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#044
+  function advancedPanel(parent, key, title) {
+    const details = detailPanel(parent, key, title);
+    details.classList.add('ux', 'u044-it');
+    const summary = details.firstElementChild;
+    summary.className = 'u044-q';
+    const icon = element('span', undefined, 'u044-pm');
+    icon.setAttribute('aria-hidden', 'true');
+    summary.replaceChildren(element('span', title, 'u044-t'), icon);
+    const body = element('div', undefined, 'u044-a');
+    details.append(body);
+    return body;
+  }
   const probeFields = (parent, state) => {
     const options = state.options;
     field(parent, 'probeType', t('调试探针'), options.probeType || 'cmsis-dap', [{ value: 'cmsis-dap', label: 'CMSIS-DAP / DAPLink' }, { value: 'stlink', label: 'ST-Link' }, { value: 'jlink', label: 'J-Link' }]);
-    const advanced = detailPanel(parent, 'probe-advanced', t('高级探针设置'));
+    const advanced = advancedPanel(parent, 'probe-advanced', t('高级探针设置'));
     const speed = field(advanced, 'adapterSpeed', t('适配器速度（kHz）'), options.adapterSpeed ?? 1000, undefined, t('范围 1–50000 kHz。'));
     speed.type = 'number'; speed.min = '1'; speed.max = '50000'; speed.step = '1'; speed.required = true;
     field(advanced, 'resetMode', t('复位方式'), options.resetMode || 'default', [{ value: 'default', label: t('默认复位') }, { value: 'connect-under-reset', label: t('复位下连接') }, { value: 'sysresetreq', label: 'SYSRESETREQ' }]);
@@ -214,14 +230,19 @@
     for (const [label, value] of [['芯片', state.inspection?.project?.chip], ['构建配置', options.configuration], ['调试探针', probeName(options.probeType)]]) {
       summary.append(append(element('div'), element('dt', t(label)), element('dd', value || '—')));
     }
-    panel.append(summary);
-    if (firmware.length > 1) field(panel, 'firmwareElfPath', t('固件 ELF'), options.firmwareElfPath, [{ value: '', label: t('请选择固件目标') }, ...firmware.map(value => ({ value, label: value }))]);
-    else text(panel, t('固件 ELF'), firmware[0] || t('编译后确定固件输出'));
+    const projectInfo = element('div', undefined, 'command-project');
+    panel.append(projectInfo);
+    projectInfo.append(summary);
+    if (firmware.length > 1) field(projectInfo, 'firmwareElfPath', t('固件 ELF'), options.firmwareElfPath, [{ value: '', label: t('请选择固件目标') }, ...firmware.map(value => ({ value, label: value }))]);
+    else text(projectInfo, t('固件 ELF'), firmware[0] || t('编译后确定固件输出'));
     if (firmware.length > 1 && !options.firmwareElfPath) append(panel, element('p', t('存在多个固件输出；烧录或分析前请选择目标。'), 'warning'));
     const wizardPending = state.wizard && !state.wizard.complete && !state.wizard.dismissed;
     const setup = button(t(wizardPending ? '开始配置' : '查看构建与烧录设置'), 'navigate', { page: 'configure' }, true);
     setup.classList.add('text-action');
     panel.append(setup);
+    const runProgress = element('progress');
+    runProgress.id = 'command-progress'; runProgress.max = 100; runProgress.hidden = true;
+    panel.append(status, runProgress);
     const entries = [['build', state.buildResult], ['flash', state.flashResult], ['verify', state.verification]].filter(([, result]) => result);
     if (!entries.length) return;
     const results = section(t('运行结果'));
@@ -271,7 +292,7 @@
     probeFields(panel, state);
     if (options.firmwareElfPath) text(panel, t('已选择的固件'), options.firmwareElfPath);
     actions(panel, button(t('写入 VS Code 任务'), 'writeTasks'), button(t('预览改动'), 'previewTasks', {}, true));
-    const more = detailPanel(panel, 'project-checks', t('软件检查与配置向导'));
+    const more = advancedPanel(panel, 'project-checks', t('软件检查与配置向导'));
     issues(more, state.inspection?.issues); list(more, project.notes, '');
     actions(more, button(t('运行软件检查'), 'verify', {}, true), button(t('重新打开配置向导'), 'startWizard', {}, true));
   }
@@ -382,13 +403,15 @@
     syncControls(sync, state);
   }
   function tools(state) {
-    const panel = section(t('工具路径'), t('工具路径保存在当前工作区设置中。离线导入和版本激活使用本地工具管理目录。'));
+    const panel = section(t('工具管理'));
     const detected = state.inspection?.tools || state.toolInventory?.tools || {};
-    toolRows(panel, state);
-    text(panel, t('内置 OpenOCD scripts'), detected.scripts);
-    append(panel, element('p', t('OpenOCD 使用随扩展附带的完整脚本目录。'), 'muted'));
     issues(panel, state.inspection?.issues);
     actions(panel, button(t('修复缺失工具…'), 'repair'), button(t('导入离线 ZIP…'), 'importTool', {}, true), button(t('刷新版本列表'), 'tools', {}, true));
+    const paths = advancedPanel(panel, 'tool-paths', t('工具路径'));
+    paths.append(element('p', t('工具路径保存在当前工作区设置中。离线导入和版本激活使用本地工具管理目录。'), 'muted'));
+    toolRows(paths, state);
+    text(paths, t('内置 OpenOCD scripts'), detected.scripts);
+    append(paths, element('p', t('OpenOCD 使用随扩展附带的完整脚本目录。'), 'muted'));
     if (state.repair?.problems?.length) list(panel, state.repair.problems);
     const inventory = section(t('工具版本')); text(inventory, t('工具管理目录'), state.toolInventory?.root || state.inspection?.toolsRoot);
     const installations = state.toolInventory?.installations || [];
@@ -595,19 +618,25 @@
   }
   const renderers = { overview: execution, configure, sources, import: importFiles, conversion, tools, history, development, intelligence, analysis, devices, preferences };
   function updateProgress(message) {
-    const status = document.getElementById('status');
     document.body.classList.toggle('operation-running', !!message.busy);
     const value = message.unavailable || message.status || current?.state?.status || '';
     status.textContent = value; status.className = message.unavailable ? 'error' : message.busy ? 'running' : '';
     document.getElementById('refresh').disabled = message.busy || !!current?.unavailable;
-    document.getElementById('language').disabled = !!message.busy;
+    languageButton.disabled = !!message.busy;
+    if (message.busy) closeLanguage(false);
     document.getElementById('cancel').hidden = !message.busy;
     let bar = document.getElementById('operation-progress');
     if (!bar) { bar = element('progress'); bar.id = 'operation-progress'; bar.max = 100; document.querySelector('footer').insertBefore(bar, document.getElementById('cancel')); }
-    bar.hidden = !message.busy; bar.setAttribute('aria-label', t('操作进度'));
     const percent = typeof message.percent === 'number' && Number.isFinite(message.percent) ? Math.min(100, Math.max(0, message.percent)) : null;
-    if (percent === null) bar.removeAttribute('value'); else bar.value = percent;
-    bar.title = percent === null ? value : `${value} · ${Math.round(percent)}%`;
+    const inlineBar = document.getElementById('command-progress');
+    const showInline = inlineBar && current?.page === 'overview';
+    bar.hidden = !message.busy || !!showInline;
+    if (inlineBar) inlineBar.hidden = !message.busy || !showInline;
+    for (const progress of [bar, inlineBar].filter(Boolean)) {
+      progress.setAttribute('aria-label', t('操作进度'));
+      if (percent === null) progress.removeAttribute('value'); else progress.value = percent;
+      progress.title = percent === null ? value : `${value} · ${Math.round(percent)}%`;
+    }
     for (const node of document.querySelectorAll('[data-busy-control]')) node.disabled = !!message.busy || (!!current?.unavailable && node.dataset.globalControl === undefined) || node.dataset.locked === 'true';
     for (const node of document.querySelectorAll('nav button')) node.disabled = !!message.busy;
     if (current?.state && sourceView) sourceView.update(current.state);
@@ -619,21 +648,44 @@
     if (message.page === 'sources' && sourceRevision !== undefined) state.scan = state.scan ? { sourceRevision } : undefined;
     return JSON.stringify([message.root, message.page, message.language, message.languagePreference, message.unavailable, message.canRun, message.configuredTools, message.intelligence, state]);
   }
+  // Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039
+  function moveNavigationPill() {
+    const active = navigation.querySelector('.active');
+    navigationPill.hidden = !active;
+    if (!active?.offsetWidth) return;
+    navigationPill.style.setProperty('--x', `${active.offsetLeft}px`);
+    navigationPill.style.setProperty('--y', `${active.offsetTop}px`);
+    navigationPill.style.setProperty('--w', `${active.offsetWidth}px`);
+    navigationPill.style.setProperty('--h', `${active.offsetHeight}px`);
+  }
+  new ResizeObserver(moveNavigationPill).observe(navigation);
+  navigation.addEventListener('keydown', event => {
+    const tabs = [...navigation.querySelectorAll('button:not(:disabled)')];
+    const index = tabs.indexOf(event.target);
+    if (index < 0 || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[next].focus();
+  });
   function renderNavigation(message) {
-    const navigation = document.getElementById('navigation'), secondary = document.getElementById('subnavigation');
+    const secondary = document.getElementById('subnavigation');
     navigation.setAttribute('aria-label', t('工程操作'));
     secondary.setAttribute('aria-label', t('分类功能'));
     const next = JSON.stringify([message.pages, message.page]);
     if (next === navigationKey) return;
     navigationKey = next;
-    navigation.replaceChildren(); secondary.replaceChildren();
+    const previousFocus = document.activeElement;
+    const focusContainer = navigation.contains(previousFocus) ? navigation : secondary.contains(previousFocus) ? secondary : null;
+    const focusDestination = previousFocus?.dataset.destination;
+    navigation.replaceChildren(navigationPill); secondary.replaceChildren();
     const pages = message.pages || [];
     const activeCategory = pages.find(([id]) => id === message.page)?.[3];
     const displayed = new Set();
     const tab = (id, label, active, currentType) => {
-      const item = element('button', label, active ? 'active' : '');
+      const item = element('button', label, `${currentType === 'group' || currentType === 'primary' ? 'u039-tab' : ''}${active ? ' active' : ''}`.trim());
       item.dataset.destination = id;
-      if (active) item.setAttribute('aria-current', currentType);
+      if (active) item.setAttribute('aria-current', currentType === 'group' ? 'true' : 'page');
       item.addEventListener('click', () => {
         if (id === current.page) return;
         window.scrollTo(0, 0);
@@ -642,11 +694,13 @@
       return item;
     };
     for (const [id, title, , category] of pages) {
-      if (!category || !displayed.has(category)) navigation.append(tab(id, category || title, category ? category === activeCategory : id === message.page, category ? 'true' : 'page'));
+      if (!category || !displayed.has(category)) navigation.append(tab(id, category || title, category ? category === activeCategory : id === message.page, category ? 'group' : 'primary'));
       if (category) displayed.add(category);
       if (category && category === activeCategory) secondary.append(tab(id, title, id === message.page, 'page'));
     }
     secondary.hidden = !secondary.childElementCount;
+    if (focusContainer) ([...focusContainer.querySelectorAll('button')].find(item => item.dataset.destination === focusDestination) || focusContainer.querySelector('.active'))?.focus({ preventScroll: true });
+    requestAnimationFrame(moveNavigationPill);
   }
   function renderState(message) {
     const focused = document.activeElement;
@@ -666,9 +720,7 @@
     for (const [id, source] of [['app-title', 'STM32 工程助手'], ['footer-note', 'STM32 工程助手'], ['language-label', '语言'], ['refresh', '重新检测'], ['logs', '查看输出'], ['cancel', '取消当前操作']]) {
       const node = document.getElementById(id); if (node) node.textContent = t(source);
     }
-    const language = document.getElementById('language');
-    language.options[0].textContent = t('跟随 VS Code');
-    language.value = message.languagePreference || 'auto';
+    updateLanguagePreference(message.languagePreference || 'auto');
     const workspace = document.getElementById('workspace');
     const projectName = message.root?.split(/[\\/]/).filter(Boolean).pop();
     document.getElementById('app-title').textContent = projectName || t('STM32 工程助手');
@@ -684,6 +736,7 @@
     }
     const nextKey = contentKey(message);
     if (nextKey !== renderedKey) {
+      content.before(status);
       renderedKey = nextKey; sourceView = undefined; serialView = undefined; previewKey = undefined; content.replaceChildren();
       for (const notice of [message.state?.savedFilesNotice, message.state?.staleToolsNotice, message.state?.syncNotice]) if (notice) content.append(element('p', notice, 'issue warning'));
       if (message.unavailable && !['intelligence', 'preferences'].includes(message.page)) {
@@ -692,8 +745,7 @@
       } else renderers[message.page]?.(message.state);
       previewHost = element('div', undefined, 'preview-content'); content.append(previewHost);
       const target = focusedKey ? [...content.querySelectorAll('[data-field]')].find(node => node.dataset.field === focusedKey)
-        : focusedSearch ? content.querySelector('[data-source-search]')
-        : focused?.dataset.destination ? document.querySelector('#subnavigation [aria-current="page"], #navigation [aria-current="page"]') : null;
+        : focusedSearch ? content.querySelector('[data-source-search]') : null;
       if (target) { target.focus({ preventScroll: true }); if (typeof selectionStart === 'number' && (['text', 'search', 'password'].includes(target.type) || target.tagName === 'TEXTAREA')) target.setSelectionRange(selectionStart, selectionEnd); }
     }
     if (previewHost) {
@@ -743,7 +795,69 @@
   themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
   document.getElementById('refresh').addEventListener('click', () => send('refresh'));
-  document.getElementById('language').addEventListener('change', event => send('setLanguage', { value: event.target.value }));
+
+  // Lucian UX/UI Prompt #448 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#448
+  const picker = document.getElementById('language-picker');
+  const languageButton = document.getElementById('language');
+  const languageList = document.getElementById('language-options');
+  const languageOptions = [...languageList.children];
+  const languageGlobe = picker.querySelector('.u448-g');
+  let selectedLanguage = 0, activeLanguage = 0;
+  function updateLanguagePreference(preference) {
+    const previous = selectedLanguage;
+    selectedLanguage = Math.max(0, languageOptions.findIndex(option => option.dataset.value === preference));
+    languageOptions[0].firstElementChild.textContent = t('跟随 VS Code');
+    languageOptions.forEach((option, index) => option.setAttribute('aria-selected', String(index === selectedLanguage)));
+    const label = document.getElementById('language-current');
+    const option = languageOptions[selectedLanguage];
+    label.textContent = option.firstElementChild.textContent;
+    label.lang = option.lang || document.documentElement.lang;
+    if (previous !== selectedLanguage) {
+      languageGlobe.classList.remove('is-spin');
+      void languageGlobe.offsetWidth;
+      languageGlobe.classList.add('is-spin');
+    }
+  }
+  function focusLanguage(index) {
+    activeLanguage = (index + languageOptions.length) % languageOptions.length;
+    languageOptions.forEach((option, i) => option.classList.toggle('is-act', i === activeLanguage));
+    languageList.setAttribute('aria-activedescendant', languageOptions[activeLanguage].id);
+  }
+  function openLanguage() {
+    picker.classList.add('is-open');
+    languageButton.setAttribute('aria-expanded', 'true');
+    focusLanguage(selectedLanguage);
+    languageList.focus({ preventScroll: true });
+  }
+  function closeLanguage(restoreFocus) {
+    if (!picker.classList.contains('is-open')) return;
+    picker.classList.remove('is-open');
+    languageButton.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) languageButton.focus({ preventScroll: true });
+  }
+  function pickLanguage(index) {
+    closeLanguage(true);
+    if (index !== selectedLanguage) send('setLanguage', { value: languageOptions[index].dataset.value });
+  }
+  languageButton.addEventListener('click', () => picker.classList.contains('is-open') ? closeLanguage(true) : openLanguage());
+  languageButton.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault(); openLanguage();
+  });
+  languageOptions.forEach((option, index) => {
+    option.addEventListener('click', () => pickLanguage(index));
+    option.addEventListener('pointerenter', () => focusLanguage(index));
+  });
+  languageList.addEventListener('keydown', event => {
+    if (event.key === 'Tab') { closeLanguage(true); return; }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' ', 'Escape'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Escape') { event.stopPropagation(); closeLanguage(true); }
+    else if (event.key === 'Enter' || event.key === ' ') pickLanguage(activeLanguage);
+    else focusLanguage(event.key === 'Home' ? 0 : event.key === 'End' ? languageOptions.length - 1 : activeLanguage + (event.key === 'ArrowDown' ? 1 : -1));
+  });
+  document.addEventListener('pointerdown', event => { if (!picker.contains(event.target)) closeLanguage(false); }, true);
+
   document.getElementById('logs').addEventListener('click', () => send('logs'));
   document.getElementById('cancel').addEventListener('click', () => send('cancel'));
   send('ready');

@@ -57,40 +57,67 @@ footer button { padding: 5px 10px; }
 @media (max-width: 650px) { body { padding: 18px 14px 74px; } .field, .detail { grid-template-columns: 1fr; } .field small { grid-column: 1; } .tool-row, .history-row { align-items: flex-start; flex-wrap: wrap; } footer { padding: 10px 14px; } footer span { font-size: 11px; } }
 
 :root {
-  --workbench-width: 1050px;
-  --workbench-accent: var(--vscode-textLink-foreground, #4779cb);
-  --workbench-border: var(--vscode-panel-border, #7775);
+  --ux-ease: cubic-bezier(.2,.8,.2,1);
+  --ux-spring: cubic-bezier(.34,1.45,.64,1);
+}
+body {
+  --workbench-width: 1080px;
+  --workbench-accent: #6454b5;
+  --workbench-on-accent: #fff;
+  --workbench-border: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  --workbench-surface: color-mix(in srgb, var(--vscode-editor-background) 94%, var(--workbench-accent));
+  --ux-ink: var(--vscode-foreground);
+  --ux-ink-2: var(--vscode-foreground);
+  --ux-ink-3: var(--vscode-descriptionForeground);
+  --ux-page: var(--vscode-editor-background);
+  --ux-surface: var(--workbench-surface);
+  --ux-surface-2: color-mix(in srgb, var(--workbench-accent) 14%, var(--ux-page));
+  --ux-line: var(--workbench-border);
+  --ux-line-2: var(--workbench-border);
+  --ux-shadow-strong: #0e092e58;
+  --ux-shadow: #0e092e28;
+  --ux-accent: var(--workbench-accent);
+}
+body:is(.vscode-dark, .vscode-high-contrast) { --workbench-accent: #c1b5ff; --workbench-on-accent: #25203b; }
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) {
+  --workbench-accent: var(--vscode-textLink-foreground);
+  --workbench-on-accent: var(--vscode-editor-background);
+  --workbench-border: var(--vscode-contrastBorder, currentColor);
 }
 html, body { background: var(--vscode-editor-background); }
-body { padding-inline: clamp(14px, 3vw, 38px); }
+body { padding: clamp(16px, 3.7vw, 44px) clamp(14px, 4vw, 52px) 76px; }
 header {
   max-width: var(--workbench-width);
-  margin-bottom: clamp(15px, 2.2vw, 25px);
-  grid-template-columns: 38px minmax(0, 1fr) max-content;
-  gap: 12px 14px;
+  margin-bottom: clamp(18px, 3vw, 30px);
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 12px 16px;
 }
-header img { width: 38px; height: 38px; }
-.header-tools { display: flex; align-items: center; gap: 12px; }
-.language-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  color: var(--vscode-descriptionForeground);
-}
-.language-picker select { width: auto; min-height: 34px; border-radius: 6px; }
-header h1 { font-size: clamp(19px, 2.5vw, 28px); line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+header img { width: 44px; height: 44px; }
+.header-tools { display: flex; align-items: center; gap: 10px; }
+header h1 { font-size: clamp(22px, 3vw, 34px); line-height: 1.15; letter-spacing: -.028em; overflow-wrap: anywhere; }
 #workspace { font-family: var(--vscode-editor-font-family, Consolas, monospace); font-size: .87em; }
 .workspace-layout { max-width: var(--workbench-width); margin: 0 auto; }
 .workspace-layout main, .workspace-layout #status { max-width: none; }
+
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
 #navigation {
-  border-bottom: 1px solid var(--workbench-border);
-  margin-bottom: 15px;
-  gap: 3px clamp(5px, 2.2vw, 22px);
+  display: inline-flex;
+  max-width: 100%;
+  position: relative;
+  padding: 5px;
+  gap: 4px;
+  border-radius: 26px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line);
+  margin-bottom: 19px;
 }
-#navigation button { font-weight: 600; min-height: 41px; border-radius: 5px 5px 0 0; border-bottom: 2px solid transparent; padding: 8px 10px; }
-#navigation button.active { color: var(--workbench-accent); border-bottom-color: var(--workbench-accent); }
-#subnavigation { margin: -2px 0 16px; }
+#navigation .u039-pill { position: absolute; top: 0; left: 0; pointer-events: none; width: var(--w, 0px); height: var(--h, 42px); border-radius: 999px; background: var(--ux-accent); transform: translate(var(--x, 5px), var(--y, 5px)); box-shadow: 0 8px 16px -10px var(--ux-shadow-strong); transition: transform .5s var(--ux-spring), width .5s var(--ux-spring); }
+#navigation .u039-tab { position: relative; min-height: 42px; text-align: center; border: 0; border-radius: 999px; color: var(--ux-ink-2); background: transparent; padding: 7px clamp(10px, 1.55vw, 19px); font-weight: 680; transition: color .35s var(--ux-ease), background-color .2s; }
+#navigation .u039-tab:not(.active):hover { background: var(--ux-surface-2); }
+#navigation .u039-tab.active { color: var(--workbench-on-accent); }
+#navigation .u039-pill:not([style]) ~ .active { background: var(--ux-accent); }
+#navigation .u039-tab:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+#subnavigation { margin: -2px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--workbench-border); }
 #subnavigation[hidden] { display: none; }
 #subnavigation button { min-height: 32px; border-radius: 6px; }
 #subnavigation button.active {
@@ -98,34 +125,45 @@ header h1 { font-size: clamp(19px, 2.5vw, 28px); line-height: 1.2; letter-spacin
   border-color: color-mix(in srgb, var(--workbench-accent) 25%, transparent);
   background: color-mix(in srgb, var(--workbench-accent) 10%, var(--vscode-editor-background));
 }
-.command-card h2 { font-size: clamp(19px, 2.7vw, 26px); }
-.quick-actions button { display: inline-flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 41px; flex: 0 1 143px; border-radius: 7px; font-weight: 600; }
+.command-card h2 { font-size: clamp(20px, 2.7vw, 27px); }
+.quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.quick-actions button { display: inline-flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; text-align: start; border-radius: 11px; font-weight: 650; }
+.quick-actions button:first-child { background: var(--workbench-accent); color: var(--workbench-on-accent); }
+.quick-actions button:first-child:enabled:hover { background: color-mix(in srgb, var(--workbench-accent) 86%, var(--ux-ink)); }
+.quick-actions button.secondary { background: var(--ux-page); color: var(--ux-ink); border-color: var(--ux-line); }
+.quick-actions button.secondary:enabled:hover { background: var(--ux-surface-2); border-color: var(--ux-accent); }
 .quick-actions kbd { opacity: .82; border-color: color-mix(in srgb, currentColor 45%, transparent); }
+.command-project { padding: 12px 14px; border: 1px solid var(--ux-line); border-radius: 12px; background: var(--ux-page); }
+.command-project .field, .command-project .detail { margin-bottom: 0; }
 .project-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 12px 18px;
-  margin: 0 0 15px;
-  padding: 14px 0 0;
-  border-top: 1px solid var(--workbench-border);
+  margin: 0 0 10px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--workbench-border);
 }
 .project-summary dt { color: var(--vscode-descriptionForeground); font-size: .88em; margin-bottom: 5px; }
 .project-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-button.text-action { padding-inline: 0; background: transparent; color: var(--workbench-accent); }
+button.text-action { margin-top: 8px; padding-inline: 0; background: transparent; color: var(--workbench-accent); }
 button.text-action:hover { background: transparent; text-decoration: underline; }
 .result-success > summary { color: var(--vscode-testing-iconPassed, var(--vscode-foreground)); }
 .result-failure > summary { color: var(--vscode-errorForeground, var(--vscode-foreground)); }
 #status { margin-bottom: 14px; border-radius: 4px; }
 #status:empty { display: none; }
-.card { background: var(--vscode-editor-background); border-color: var(--workbench-border); padding: clamp(18px, 2.3vw, 28px); border-radius: 10px; }
+.card { background: var(--vscode-editor-background); border-color: var(--workbench-border); min-width: 0; padding: clamp(16px, 2.65vw, 30px); border-radius: 16px; }
 .card:not(.command-card) h2 { font-size: 18px; letter-spacing: -.015em; }
-.card.command-card { background: radial-gradient(ellipse at 3% 0%, color-mix(in srgb, var(--workbench-accent) 13%, transparent), transparent 70%), var(--vscode-editor-background); }
+.card.command-card { background: var(--workbench-surface); border-color: color-mix(in srgb, var(--workbench-accent) 25%, var(--workbench-border)); }
+.command-card #status { margin: 12px 0 6px; }
+#command-progress { display: block; width: 100%; height: 7px; accent-color: var(--workbench-accent); }
 button { border-radius: 6px; transition: background-color 140ms ease-out, border-color 140ms ease-out; }
 @media (max-width: 580px) {
   header { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; }
   header img { width: 34px; height: 34px; }
-  .header-tools { grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; }
-  .quick-actions button { flex: 1 1 74px; min-width: 0; padding-inline: 8px; gap: 4px; }
+  .header-tools { grid-column: 1 / -1; flex-wrap: wrap; }
+  .project-summary { grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr)); }
+  .quick-actions { gap: 6px; }
+  .quick-actions button { flex-wrap: wrap; min-width: 0; min-height: 44px; padding-inline: 7px; gap: 4px; }
 }
 .signals-mode { display: flex; flex-direction: column; height: 100vh; padding: 0; overflow: hidden; }
 .signals-mode > header,
@@ -169,3 +207,48 @@ progress[hidden] { display: none; }
 .serial-log { height: 320px; overflow: auto; overflow-anchor: none; margin: 12px 0 18px; }
 .serial-log:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
 .connection-state { margin-top: 18px; margin-bottom: 4px; font-weight: 600; }
+
+/* Lucian UX/UI Prompt #044 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#044 */
+.u044-it { position: relative; border-radius: 20px; background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line); transition: box-shadow .5s var(--ux-ease), transform .5s var(--ux-spring); }
+.u044-it[open] { box-shadow: 0 0 0 1px var(--ux-line-2), 0 22px 40px -22px var(--ux-shadow-strong); transform: translateY(-2px); }
+.u044-it .u044-q { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 14px 6px 16px; border-radius: inherit; font-weight: 680; list-style: none; }
+.u044-q::-webkit-details-marker { display: none; }
+.u044-q:focus-visible { outline: 2px solid var(--ux-accent); }
+.u044-t { flex: 1; }
+.u044-pm { position: relative; width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--ux-surface-2); transition: background-color .35s var(--ux-ease), transform .45s var(--ux-spring); }
+.u044-q:hover .u044-pm { transform: scale(1.1); }
+.u044-q:active .u044-pm { transform: scale(.9); }
+.u044-pm::before, .u044-pm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 2px; margin: -1px 0 0 -5.5px; border-radius: 2px; background: var(--ux-ink); transition: transform .5s var(--ux-spring), background-color .3s; }
+.u044-pm::after { transform: rotate(90deg); }
+.u044-it[open] .u044-pm { background: var(--ux-ink); }
+.u044-it[open] .u044-pm::before, .u044-it[open] .u044-pm::after { background: var(--ux-page); }
+.u044-it[open] .u044-pm::after { transform: rotate(180deg); }
+.u044-a { padding: 0 16px 16px; }
+.u044-it[open] > .u044-a { animation: u044-content .45s var(--ux-spring); }
+@keyframes u044-content { from { opacity: 0; transform: translateY(-8px); } }
+
+/* Lucian UX/UI Prompt #448 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#448 */
+.u448, .u448-w { position: relative; flex: none; }
+.u448 .u448-b { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 22px; background: var(--ux-surface); color: var(--ux-ink); font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--ux-line-2), 0 6px 16px -10px var(--ux-shadow-strong); transition: box-shadow .2s, transform .4s var(--ux-spring); }
+.u448 .u448-b:hover { box-shadow: inset 0 0 0 1px var(--ux-ink-3), 0 8px 18px -10px var(--ux-shadow-strong); }
+.u448 .u448-b:active { transform: scale(.96); }
+.u448 .u448-b:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 3px; }
+.u448-g { width: 22px; height: 22px; flex: none; color: var(--ux-accent); }
+.u448-g svg { width: 22px; height: 22px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.u448-g.is-spin .mer { animation: u448-roll .9s cubic-bezier(.3,.7,.2,1); }
+.u448-g.is-spin svg { animation: u448-tilt .9s var(--ux-spring); }
+@keyframes u448-roll { from { transform: translateX(-16px); } }
+@keyframes u448-tilt { 30% { transform: rotate(-24deg) scale(1.12); } }
+.u448-cv { width: 12px; height: 12px; flex: none; fill: none; stroke: var(--ux-ink-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s var(--ux-spring); }
+.u448-b[aria-expanded="true"] .u448-cv { transform: rotate(180deg); }
+.u448-p { position: absolute; min-width: max(168px, 100%); right: 0; top: 54px; z-index: 5; margin: 0; padding: 6px; list-style: none; border-radius: 16px; background: var(--ux-surface); box-shadow: inset 0 0 0 1px var(--ux-line), 0 22px 44px -18px var(--ux-shadow-strong), 0 4px 12px -6px var(--ux-shadow); transform-origin: 50% -32px; transform: scale(.3) translateY(-8px); opacity: 0; visibility: hidden; outline: none; transition: transform .25s var(--ux-ease), opacity .18s, visibility 0s .25s; }
+.u448.is-open .u448-p { transform: none; opacity: 1; visibility: visible; transition: transform .55s var(--ux-spring), opacity .15s, visibility 0s; }
+.u448-o { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; color: var(--ux-ink); cursor: pointer; transition: background .15s; }
+.u448-o:hover, .u448-o.is-act { background: var(--ux-surface-2); }
+.u448-o span { flex: 1; }
+.u448-o svg { width: 16px; height: 16px; fill: none; stroke: var(--ux-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .35s var(--ux-spring); }
+.u448-o[aria-selected="true"] { font-weight: 600; }
+.u448-o[aria-selected="true"] svg { opacity: 1; transform: none; }
+.u448-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 580px) { .u448-p { left: 0; right: auto; } }
+@media (prefers-reduced-motion: reduce) { .ux *, .ux *::before, .ux *::after { animation: none !important; transition: none !important; } }

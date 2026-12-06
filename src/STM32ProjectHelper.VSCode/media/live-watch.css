@@ -1,21 +1,24 @@
 * { box-sizing: border-box; }
-:root { --line: var(--vscode-panel-border, #68768a55); --link: var(--vscode-textLink-foreground, #92b9ff); --green: var(--vscode-testing-iconPassed, #2a956c); --change: color-mix(in srgb, var(--link) 32%, transparent); }
-body { margin: 0; padding: 0 10px; background: var(--vscode-sideBar-background); color: var(--vscode-foreground); font: var(--vscode-font-size, 13px) var(--vscode-font-family, sans-serif); }
+:root { --line: var(--vscode-panel-border, #68768a55); --link: var(--vscode-textLink-foreground, #92b9ff); --green: var(--vscode-testing-iconPassed, #2a956c); --change: color-mix(in srgb, var(--link) 32%, transparent); --surface: color-mix(in srgb, var(--vscode-sideBar-background) 94%, var(--link)); }
+body { display: flex; flex-direction: column; min-width: 0; height: 100vh; margin: 0; padding: 0 8px 8px; background: var(--vscode-sideBar-background); color: var(--vscode-foreground); font: var(--vscode-font-size, 13px) var(--vscode-font-family, sans-serif); }
 [hidden] { display: none !important; }
-header { padding: 9px 0; }
+header { flex: none; padding: 8px; margin: 3px 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
 .connection-row, .status, .actions, form { display: flex; align-items: center; gap: 7px; }
 .connection-row { justify-content: space-between; }
 #sidebar-size { padding: 2px 6px; line-height: 1.2; flex-shrink: 0; }
-.status { min-height: 24px; padding: 1px 0; }
+.status { min-width: 0; min-height: 22px; padding: 1px 0; flex-wrap: wrap; row-gap: 2px; }
 .status strong { font-weight: 600; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--vscode-descriptionForeground); }
+.dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--vscode-descriptionForeground); }
 .status[data-state="connecting"] .dot { background: var(--vscode-editorWarning-foreground, #dfa84d); }
 .status[data-state="connected"] .dot { background: var(--green); }
-#endpoint { font: 11px var(--vscode-editor-font-family, monospace); color: var(--vscode-descriptionForeground); }
-.actions { flex-wrap: wrap; margin: 5px 0 8px; }
+#endpoint { font: 11px var(--vscode-editor-font-family, monospace); color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
+.actions { flex-wrap: wrap; gap: 5px; margin: 6px 0 8px; }
 button, input, select { color: inherit; font: inherit; min-width: 0; border: 1px solid var(--line); border-radius: 4px; }
 button { background: var(--vscode-button-secondaryBackground, transparent); padding: 4px 7px; cursor: pointer; }
 select { color: var(--vscode-dropdown-foreground, inherit); background: var(--vscode-dropdown-background, var(--vscode-sideBar-background)); padding: 4px 5px; cursor: pointer; }
+.actions :is(button, select) { min-height: 28px; border-radius: 6px; }
+#connect:not([data-connected]) { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+#connect:enabled:not([data-connected]):hover { background: var(--vscode-button-hoverBackground); }
 button:hover { background: var(--vscode-list-hoverBackground); }
 button:disabled { cursor: default; opacity: .6; }
 button:focus-visible, input:focus-visible, select:focus-visible, tr:focus-visible { outline: 1px solid var(--vscode-focusBorder, var(--link)); outline-offset: -1px; }
@@ -23,23 +26,23 @@ input { background: var(--vscode-input-background); padding: 6px 8px; width: 100
 form button { flex-shrink: 0; }
 #firmware { color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88em; }
 #notice { font-size: .9em; color: var(--vscode-editorWarning-foreground, #dfa84d); margin: 7px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.watch-table { overflow: auto; border: 1px solid var(--line); border-radius: 5px; }
+.watch-table { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 table { width: 100%; min-width: 215px; border-collapse: collapse; table-layout: fixed; font: .92em var(--vscode-editor-font-family, monospace); }
-th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 5px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-th { color: var(--vscode-descriptionForeground); background: var(--vscode-sideBarSectionHeader-background, transparent); }
-th:first-child { width: 33%; }
-th:nth-child(2) { width: 25%; }
-th:nth-child(3) { width: 25%; }
-tfoot td { border-bottom: 0; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+th { position: sticky; top: 0; z-index: 1; color: var(--vscode-descriptionForeground); background: var(--surface); font-family: var(--vscode-font-family, sans-serif); white-space: normal; overflow-wrap: anywhere; }
+th:first-child { width: 32%; }
+th:nth-child(2) { width: 21%; }
+th:nth-child(3) { width: 27%; }
+tfoot td { position: sticky; bottom: 0; background: var(--vscode-sideBar-background); border-bottom: 0; }
 tfoot #name { padding: 4px 6px; border-color: transparent; background: transparent; }
 tfoot #name::placeholder { color: var(--vscode-descriptionForeground); font-style: italic; }
+tbody tr:nth-child(even) { background: var(--surface); }
+tbody tr:hover { background: var(--vscode-list-hoverBackground); }
 tr[data-selected] { background: var(--vscode-list-inactiveSelectionBackground); }
-td:nth-child(2) { color: var(--link); }
+td:nth-child(2) { color: var(--link); font-variant-numeric: tabular-nums; }
 td input { font: inherit; padding: 2px; }
 .disclosure { width: 16px; padding: 0; background: transparent; border: 0; }
 .disclosure[disabled] { visibility: hidden; }
-body[data-sidebar-expanded="true"] { display: flex; flex-direction: column; height: 100vh; padding-bottom: 8px; }
-body[data-sidebar-expanded="true"] .watch-table { flex: 1; min-height: 0; }
 #menu { position: fixed; z-index: 2; display: grid; gap: 2px; max-width: 100%; padding: 4px; background: var(--vscode-menu-background, var(--vscode-sideBar-background)); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 4px 12px #0005; }
 #menu button { text-align: start; border-color: transparent; background: transparent; }
 #menu button:hover { background: var(--vscode-list-hoverBackground); }
@@ -48,7 +51,6 @@ body[data-sidebar-expanded="true"] .watch-table { flex: 1; min-height: 0; }
   body { padding-inline: 8px; }
   table { font-size: .83em; }
   th, td { padding-inline: 4px; }
-  th { white-space: normal; overflow-wrap: anywhere; }
   th:first-child { width: 29%; }
   th:nth-child(2) { width: 20%; }
   th:nth-child(3) { width: 30%; }

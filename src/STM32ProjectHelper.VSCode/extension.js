@@ -412,14 +412,26 @@ class Workbench {
     <img src="${resource('chip.svg')}" alt="">
     <div class="workspace-heading"><h1 id="app-title">${this.t('STM32 工程助手')}</h1><p id="workspace"></p></div>
     <div class="header-tools">
-      <label class="language-picker"><span id="language-label">${this.t('语言')}</span><select id="language">
-        <option value="auto">${this.t('跟随 VS Code')}</option><option value="zh-CN">简体中文</option><option value="en">English</option>
-      </select></label>
+      <!-- Lucian UX/UI Prompt #448 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#448 -->
+      <div class="ux u448" id="language-picker">
+        <div class="u448-w">
+          <button id="language" type="button" class="u448-b" aria-haspopup="listbox" aria-controls="language-options" aria-expanded="false" aria-labelledby="language-label language-current">
+            <span class="u448-g" aria-hidden="true"><svg viewBox="0 0 22 22"><defs><clipPath id="language-globe"><circle cx="11" cy="11" r="8.6"/></clipPath></defs><circle cx="11" cy="11" r="8.6"/><g clip-path="url(#language-globe)"><g class="mer"><path d="M-13 2.4c-4.2 2.6-4.2 14.6 0 17.2m8-17.2c-4.2 2.6-4.2 14.6 0 17.2m8-17.2c-4.2 2.6-4.2 14.6 0 17.2m8-17.2c-4.2 2.6-4.2 14.6 0 17.2m8-17.2c-4.2 2.6-4.2 14.6 0 17.2m8-17.2c-4.2 2.6-4.2 14.6 0 17.2"/></g><path d="M2.6 8.2h16.8M2.6 13.8h16.8"/></g></svg></span>
+            <span class="u448-lb"><span id="language-current">${this.t('语言')}</span></span>
+            <svg class="u448-cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6 6 7.6l3-3"/></svg>
+          </button>
+          <ul class="u448-p" id="language-options" role="listbox" aria-labelledby="language-label" tabindex="-1">
+            ${[['auto', this.t('跟随 VS Code'), ''], ['zh-CN', '简体中文', 'zh-CN'], ['en', 'English', 'en']].map(([id, label, lang]) => `<li class="u448-o" id="language-${id}" role="option" data-value="${id}"${lang ? ` lang="${lang}"` : ''}><span>${label}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></li>`).join('')}
+          </ul>
+        </div>
+        <span id="language-label" class="u448-live">${this.t('语言')}</span>
+      </div>
       <button id="refresh" class="secondary">${this.t('重新检测')}</button>
     </div>
   </header>
   <div class="workspace-layout">
-    <nav id="navigation" aria-label="${this.t('工程操作')}"></nav>
+    <!-- Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 -->
+    <nav id="navigation" class="ux u039-tabs" aria-label="${this.t('工程操作')}"><span class="u039-pill" aria-hidden="true"></span></nav>
     <nav id="subnavigation" aria-label="${this.t('分类功能')}" hidden></nav>
     <div id="status" role="status" aria-live="polite"></div>
     <main id="content"></main>

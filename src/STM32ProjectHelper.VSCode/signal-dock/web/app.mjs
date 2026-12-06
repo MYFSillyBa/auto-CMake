@@ -124,7 +124,9 @@ function renderShell() {
   $('#lockLayout').classList.toggle('is-active', !!tab().locked);
   $('#lockLayout').ariaPressed = String(!!tab().locked);
   $('#sendMode').value = state.terminal.sendHex ? 'hex' : 'text';
-  $('#toggleTerminal').classList.toggle('is-active', state.view.terminal);
+  const terminalToggle = $('#toggleTerminal');
+  terminalToggle.classList.toggle('is-active', state.view.terminal);
+  terminalToggle.setAttribute('aria-expanded', String(state.view.terminal));
   const inspectorToggle = $('#toggleInspector');
   inspectorToggle.classList.toggle('is-active', showInspector);
   inspectorToggle.setAttribute('aria-expanded', String(showInspector));

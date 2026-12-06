@@ -177,6 +177,7 @@
     set($('state'), t[state.state]);
     set($('endpoint'), state.endpoint);
     set($('connect'), connected ? t.disconnect : t.connect);
+    $('connect').toggleAttribute('data-connected', connected);
     $('connect').disabled = state.state === 'connecting';
     set($('pause'), state.paused ? t.resume : t.pause);
     $('pause').setAttribute('aria-pressed', String(state.paused));
