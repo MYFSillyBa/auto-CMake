@@ -159,8 +159,8 @@ export function formatValue(node: WatchNode, rawWord: number): string {
         if (type.startsWith('u') || type === 'bool' || type.includes('unsigned')) {
             return (rawWord >>> 0).toString();
         }
-        i32[0] = rawWord;
-        return i32[0].toString();
+        const shift = node.size === 1 ? 24 : node.size === 2 ? 16 : 0;
+        return ((rawWord << shift) >> shift).toString();
     }
 
     // ── Auto format based on type ──

@@ -232,13 +232,20 @@ export class LiveWatchService implements vscode.Disposable {
         this.connectionState = 'disconnected';
         this.ocd.disconnect();
         this.readFailureBackoff.clear();
-        const clear = (node: WatchNode) => {
-            node.hasRawValue = false;
-            node.value = '';
-            for (const child of node.children) clear(child);
-        };
-        for (const node of this.watchList) clear(node);
+        for (const node of this.watchList) this.clearValues(node);
         this.emitConnection();
+    }
+
+    private clearValues(node: WatchNode): boolean {
+        node.changed = node.value !== '' || node.hasRawValue;
+        node.value = '';
+        node.rawValue = 0;
+        node.hasRawValue = false;
+        let changed = node.changed;
+        for (const child of node.children) {
+            if (this.clearValues(child)) changed = true;
+        }
+        return changed;
     }
 
     getConnectionState(): ConnectionState {
@@ -906,7 +913,7 @@ export class LiveWatchService implements vscode.Disposable {
         }
 
         const words = await this.readMemory32WithBackoff(node, node.address, node.size);
-        if (!words || words.length === 0) { return false; }
+        if (!words?.length) return this.clearValues(node);
 
         const changedDirect = this.applyValues(node, words, node.address);
         const changedDeref = await this.updatePointerDerefValues(node);
@@ -995,6 +1002,7 @@ export class LiveWatchService implements vscode.Disposable {
             return true;
         } catch (err: any) {
             root.error = err instanceof Error ? err.message : String(err);
+            this.clearValues(root);
             return false;
         }
     }
@@ -1115,9 +1123,7 @@ export class LiveWatchService implements vscode.Disposable {
             }
 
             const words = await this.readMemory32WithBackoff(targetNode, pointerValue, targetNode.size);
-            if (!words || words.length === 0) {
-                return false;
-            }
+            if (!words?.length) return this.clearValues(targetNode) || targetNode.address !== prevAddress;
 
             const changedDirect = this.applyValues(targetNode, words, pointerValue);
             const changedDeref = await this.updatePointerDerefValues(targetNode);
@@ -1130,9 +1136,7 @@ export class LiveWatchService implements vscode.Disposable {
         }
 
         const words = await this.readMemory32WithBackoff(targetNode, pointerValue, targetNode.size);
-        if (!words || words.length === 0) {
-            return false;
-        }
+        if (!words?.length) return this.clearPointerTargetValues(targetNode);
 
         let rawWord = words[0] >>> 0;
         if (targetNode.size === 1) {

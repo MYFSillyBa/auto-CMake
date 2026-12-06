@@ -260,6 +260,7 @@ export class OpenOcdTclClient {
                 : `OpenOCD command timed out after ${OpenOcdTclClient.COMMAND_TIMEOUT_MS} ms`;
             this.rejectPendingCommand(new Error(message));
             this.disconnect();
+            this.onClose?.();
         }, OpenOcdTclClient.COMMAND_TIMEOUT_MS);
         this.socket.write(item.cmd + '\x1a');
     }
