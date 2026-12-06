@@ -1,5 +1,27 @@
 # 更新记录
 
+## VS Code v1.6.11 · 2026-12-06
+
+### 工作台与实时视图
+
+- 工作台更新主导航、操作布局和语言选择。编译、烧录、调试集中在首屏，运行进度显示在操作区。工具路径和高级探针设置可按需展开。
+- 实时波形顶部可直接打开「实时通道」和「终端」。宽屏默认显示右侧通道和值，窄屏可从同一入口展开。CSV 录制与清除数据同组显示。
+- 实时变量表格铺满左侧视图。连接、暂停与刷新率集中在顶部，滚动变量时表头保持可见。
+
+### LiveWatch 修复
+
+- OpenOCD 命令超时后立即更新断开状态，即使暂停刷新也能触发自动重连。
+- 清除读取失败的旧变量值，恢复读取后显示最新数值。
+- 修复 `int8_t` 和 `int16_t` 在十进制模式下显示成正数的问题。
+
+### 安装
+
+下载 Windows x64 VSIX。在 VS Code 中按 `F1`，执行「扩展：从 VSIX 安装」，选择安装包后重新加载窗口。
+
+**English** · This release updates workbench navigation, language selection and inline progress. Live Signals exposes channels and the terminal in its toolbar. Live Variables fills the sidebar with a sticky table header. LiveWatch also now reports OpenOCD timeouts, clears stale values after failed reads, and displays signed 8-bit and 16-bit decimal values correctly.
+
+[与上一公开版本对比](https://github.com/MYFSillyBa/auto-CMake/compare/vscode-v1.6.10...vscode-v1.6.11)
+
 ## VS Code v1.6.10 · 2026-11-28
 
 ### 实时波形
