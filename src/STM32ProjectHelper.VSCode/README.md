@@ -4,11 +4,11 @@
 
 STM32 Project Helper 为本地 Windows 工程提供 STM32 工具链检测、VS Code 编译与 DAPLink 烧录任务配置、源文件管理、STM32CubeMX MDK-ARM/CMake 双向转换和修改恢复。扩展直接使用当前工作区，无需启动桌面程序，不上传工程。
 
-## VS Code 插件 v1.6.12
+## VS Code 插件 v1.6.13
 
-[下载 Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.12/stm32-project-helper-1.6.12-win32-x64.vsix) · [发布页](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.12)
+[下载 Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.13/stm32-project-helper-1.6.13-win32-x64.vsix) · [发布页](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.13)
 
-本版采用可折叠侧栏、固定工具栏和工程信息分栏。窄窗口可从「导航」展开侧栏。实时波形顶部按连接、采集和视图分组，实时变量侧栏采用更紧凑的表格。
+本版重做顶部导航和运行结果区，工程设置按构建和探针分栏。实时波形将连接状态、采集操作与图表分区，命令和控件可从「工具」菜单打开。实时变量继续使用四列表格。
 
 **桌面 EXE 已停止维护，后续仅发布 VSIX。** [桌面 v1.7.1](https://github.com/MYFSillyBa/auto-CMake/releases/tag/v1.7.1) 作为历史版本提供下载。
 
@@ -124,11 +124,11 @@ v1.5.1 重新写入时会替换当前工程的助手配置，清理重复的调�
 | .NET | VSIX 自带后台运行时，无需另行安装 |
 | 构建工具 | CMake、Ninja、ARM GCC；OpenOCD 用于脚本检查和烧录任务 |
 
-从 [v1.6.12 发布页](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.12) 下载 [VSIX 安装包](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.12/stm32-project-helper-1.6.12-win32-x64.vsix)（约 10 MB）。本地打包路径为 `artifacts/vsix/stm32-project-helper-1.6.12-win32-x64.vsix`。安装包使用经过裁剪的后台运行库，保留全部功能代码、JSON 协议模型与内置 OpenOCD 脚本。
+从 [v1.6.13 发布页](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.13) 下载 [VSIX 安装包](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.13/stm32-project-helper-1.6.13-win32-x64.vsix)（约 10 MB）。本地打包路径为 `artifacts/vsix/stm32-project-helper-1.6.13-win32-x64.vsix`。安装包使用经过裁剪的后台运行库，保留全部功能代码、JSON 协议模型与内置 OpenOCD 脚本。
 
 ## 安装
 
-1. 下载 `stm32-project-helper-1.6.12-win32-x64.vsix` 安装包。
+1. 下载 `stm32-project-helper-1.6.13-win32-x64.vsix` 安装包。
 2. 在 VS Code 中按 `Ctrl+Shift+X` 打开扩展面板。
 3. 点击扩展面板右上角的 `…`，选择“从 VSIX 安装…”，选中下载的文件。
 4. 安装完成后重新加载 VS Code 窗口。若未出现提示，可通过命令面板执行“Developer: Reload Window”，或关闭并重新打开 VS Code。

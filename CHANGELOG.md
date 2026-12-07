@@ -1,5 +1,18 @@
 # 更新记录
 
+## VS Code v1.6.13 · 2026-12-07
+
+- 重做工作台导航和运行区。顶部按功能分类，保留编译 **F8**、烧录 **F7**、调试 **F6** 和语言入口。运行区显示实时进度、首条失败原因或固件，宽屏可拖动调整工程信息栏。
+- 工程设置将构建参数和探针配置分栏，窄窗口切换为单列。源文件选择区集中显示构建目标、搜索和已选数量。
+- 实时波形将连接状态、采集操作和图表分区。录制与清除入口并排，命令和控件移到「工具」菜单，宽屏继续显示右侧通道和值。
+- LiveWatch 沿用名称、数值、地址、类型四列格式，变量输入框保留在列表下方。
+
+下载 Windows x64 VSIX。在 VS Code 中按 `F1`，执行「扩展：从 VSIX 安装」，选择文件后重新加载窗口。
+
+**English** · The redesigned workbench adds top navigation, clearer run feedback, and a resizable project inspector. Project settings separate build and probe options. Live Signals groups connection, capture, and chart controls. LiveWatch retains its four-column table.
+
+[与上一公开版本对比](https://github.com/MYFSillyBa/auto-CMake/compare/vscode-v1.6.12...vscode-v1.6.13)
+
 ## VS Code v1.6.12 · 2026-12-07
 
 - 工作台采用可折叠侧栏和固定工具栏。编译 **F8**、烧录 **F7**、调试 **F6**、语言切换和重新检测均可从顶部操作。
