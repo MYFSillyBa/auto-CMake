@@ -405,16 +405,14 @@ class Workbench {
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data: blob:; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'; frame-src 'self' data: blob:; font-src ${webview.cspSource} data:;">
   <title>${this.t('STM32 工程助手')}</title>
+  <link rel="stylesheet" href="${resource('ui-theme.css')}">
   <link rel="stylesheet" href="${resource('workbench.css')}">
 </head>
 <body>
   <header class="workspace-toolbar">
     <div class="workspace-brand">
-      <button id="navigation-toggle" class="u417-tg" type="button" aria-controls="workspace-sidebar" aria-expanded="true">
-        <svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><path d="M7 3.5v11"/></svg><span id="navigation-label"></span>
-      </button>
       <img src="${resource('chip.svg')}" alt="">
-      <div class="workspace-heading"><h1 id="app-title">${this.t('STM32 工程助手')}</h1><p id="workspace"></p></div>
+      <div class="workspace-heading"><p id="app-title">${this.t('STM32 工程助手')}</p><p id="workspace"></p></div>
     </div>
     <div class="quick-actions" id="quick-actions"></div>
     <div class="header-tools">
@@ -434,14 +432,17 @@ class Workbench {
       </div>
       <button id="refresh" class="secondary">${this.t('重新检测')}</button>
     </div>
+    <!-- Lucian UX/UI Prompt #242 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#242 -->
+    <div class="workspace-categories ux u242-cb">
+      <nav id="navigation" class="u242-cr" aria-label="${this.t('工程操作')}"><span class="u242-ul" aria-hidden="true"></span></nav>
+    </div>
   </header>
-  <div class="workspace-layout ux u417" id="workspace-layout">
-    <!-- Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 -->
-    <aside id="workspace-sidebar" class="u417-sb">
-      <nav id="navigation" class="u417-nav" aria-label="${this.t('工程操作')}"><span class="u417-pl" aria-hidden="true"></span></nav>
-    </aside>
+  <div class="workspace-layout">
     <div class="workspace-main" id="workspace-main">
-      <nav id="subnavigation" aria-label="${this.t('分类功能')}" hidden></nav>
+      <div class="workspace-section">
+        <h1 id="page-title"></h1>
+        <nav id="subnavigation" aria-label="${this.t('分类功能')}" hidden></nav>
+      </div>
       <div id="status" role="status" aria-live="polite"></div>
       <main id="content"></main>
     </div>
@@ -731,7 +732,7 @@ class Workbench {
       if (!await this.applyPreview(epoch, progress, false, false)) return;
     }
     const result = await this.call('verify', this.options(), epoch, progress);
-    this.state.verification = result; this.publishProblems(result); if (result.output && !result.outputStreamed) this.output.appendLine(result.output);
+    this.state.verification = result; this.state.lastRun = 'verify'; this.publishProblems(result); if (result.output && !result.outputStreamed) this.output.appendLine(result.output);
     this.state.status = result.success ? this.t('软件检查通过。请选择实际 ELF 后预览任务绑定。烧录任务由你在 VS Code 中手动运行。') : this.t('软件检查未通过。任务文件已保留，请查看问题与输出。');
     if (!result.success) return result;
     const firmware = result.firmware || [];
@@ -745,6 +746,7 @@ class Workbench {
   }
   showBuildResult(result, action) {
     this.state[action === 'flash' ? 'flashResult' : 'buildResult'] = { ...result, output: undefined };
+    this.state.lastRun = action === 'flash' ? 'flash' : 'build';
     this.publishProblems(result); if (result.output && !result.outputStreamed) this.output.appendLine(result.output);
     if (!result.success) { this.state.status = this.t('操作未完成，请查看问题说明与完整输出。'); return; }
     const firmware = result.firmware || [];

@@ -4,19 +4,15 @@
   const content = document.getElementById('content');
   const status = document.getElementById('status');
   const navigation = document.getElementById('navigation');
-  const navigationPill = navigation.querySelector('.u417-pl');
-  const sidebar = document.getElementById('workspace-sidebar');
-  const sidebarToggle = document.getElementById('navigation-toggle');
-  const workspaceLayout = document.getElementById('workspace-layout');
+  const navigationPill = navigation.querySelector('.u242-ul');
   const workspaceMain = document.getElementById('workspace-main');
-  const compactLayout = matchMedia('(max-width: 740px)');
-  let sidebarOpen = !compactLayout.matches;
   const signalsRegion = document.getElementById('signals-region');
   let signalsFrame, requestingSignals;
   let lastWorkbenchPage = 'overview';
   let current;
   let sourceView, serialView, previewHost, renderedKey, previewKey, navigationKey;
   let fieldSequence = 0;
+  let inspectorWidth = 304;
   const views = new Map();
   let local;
   let t = window.STM32I18n.createTranslator(window.STM32UiMessages, 'zh-CN');
@@ -235,36 +231,104 @@
       toolbar.append(item);
     }
   }
+  // Lucian UX/UI Prompt #101 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#101
+  function inspectorDivider(layout) {
+    const divider = element('button', undefined, 'sep inspector-divider');
+    divider.type = 'button';
+    divider.setAttribute('role', 'separator');
+    divider.setAttribute('aria-controls', 'project-inspector');
+    divider.setAttribute('aria-orientation', 'vertical');
+    divider.setAttribute('aria-label', t('调整工程信息栏宽度'));
+    const minimum = 232;
+    const maximum = () => Math.max(minimum, Math.min(432, Math.floor(layout.clientWidth * .43)));
+    const set = width => {
+      inspectorWidth = Math.max(minimum, Math.min(maximum(), Math.round(width)));
+      layout.style.setProperty('--inspector-width', `${inspectorWidth}px`);
+      divider.setAttribute('aria-valuemin', String(minimum));
+      divider.setAttribute('aria-valuemax', String(maximum()));
+      divider.setAttribute('aria-valuenow', String(inspectorWidth));
+    };
+    layout.style.setProperty('--inspector-width', `${inspectorWidth}px`);
+    requestAnimationFrame(() => { if (divider.offsetWidth) set(inspectorWidth); });
+    divider.addEventListener('focus', () => set(inspectorWidth));
+    divider.addEventListener('keydown', event => {
+      const widths = { ArrowLeft: inspectorWidth + 16, ArrowRight: inspectorWidth - 16, Home: minimum, End: maximum(), Escape: 304 };
+      if (!Object.hasOwn(widths, event.key)) return;
+      event.preventDefault(); set(widths[event.key]);
+    });
+    divider.addEventListener('pointerdown', event => {
+      if (event.button === 0) divider.setPointerCapture(event.pointerId);
+    });
+    divider.addEventListener('pointermove', event => {
+      if (divider.hasPointerCapture(event.pointerId)) set(layout.getBoundingClientRect().right - event.clientX);
+    });
+    return divider;
+  }
+  function runOutcome(result, kind) {
+    const copy = kind === 'build' ? '编译结果' : kind === 'flash' ? '烧录结果' : '软件检查结果';
+    return `${t(copy)} · ${t(result.success ? '成功' : '失败')}`;
+  }
+  function pathValue(parent, label, file) {
+    const value = element('span', file?.split(/[\\/]/).pop() || '—', 'path-value');
+    if (file) value.title = file;
+    return append(parent, append(element('div', undefined, 'detail'), element('span', label, 'muted'), value));
+  }
   function execution(state) {
     const options = state.options, firmware = firmwareChoices(state);
-    const layout = element('div', undefined, 'overview-layout');
+    const layout = element('div', undefined, 'ux u101 overview-layout');
     content.append(layout);
-    const results = section(t('运行结果'), undefined, layout);
-    results.classList.add('run-results');
+    const results = element('section', undefined, 'run-results');
+    layout.append(results, inspectorDivider(layout));
     const projectInfo = section(t('工程信息'), undefined, layout);
     projectInfo.classList.add('command-project');
+    projectInfo.id = 'project-inspector';
     const summary = element('dl', undefined, 'project-summary');
-    for (const [label, value] of [['芯片', state.inspection?.project?.chip], ['构建配置', state.fixedConfiguration || options.configuration], ['调试探针', probeName(options.probeType)], ['构建目录', options.buildDirectory]]) {
+    for (const [label, value] of [['芯片', state.inspection?.project?.chip], ['构建配置', state.fixedConfiguration || options.configuration], ['调试探针', probeName(options.probeType)]]) {
       summary.append(append(element('div'), element('dt', t(label)), element('dd', value || '—')));
     }
     projectInfo.append(summary);
     if (firmware.length > 1) field(projectInfo, 'firmwareElfPath', t('固件 ELF'), options.firmwareElfPath, [{ value: '', label: t('请选择固件目标') }, ...firmware.map(value => ({ value, label: value }))]);
-    else text(projectInfo, t('固件 ELF'), firmware[0] || t('编译后确定固件输出'));
+    else pathValue(projectInfo, t('固件 ELF'), firmware[0]);
     if (firmware.length > 1 && !options.firmwareElfPath) append(projectInfo, element('p', t('存在多个固件输出；烧录或分析前请选择目标。'), 'warning'));
+    if (options.buildDirectory || options.firmwareElfPath || firmware.length === 1) {
+      const paths = detailPanel(projectInfo, 'project-paths', t('构建目录'));
+      text(paths, t('构建目录'), options.buildDirectory);
+      const file = options.firmwareElfPath || firmware[0];
+      if (file) text(paths, t('固件路径'), file);
+    }
     const wizardPending = state.wizard && !state.wizard.complete && !state.wizard.dismissed;
     const setup = button(t(wizardPending ? '开始配置' : '查看构建与烧录设置'), 'navigate', { page: 'configure' }, true);
     setup.classList.add('text-action');
     projectInfo.append(setup);
     const runProgress = element('progress');
     runProgress.id = 'command-progress'; runProgress.max = 100; runProgress.hidden = true;
-    results.append(status, runProgress);
     const entries = [['build', state.buildResult], ['flash', state.flashResult], ['verify', state.verification]].filter(([, result]) => result);
-    if (!entries.length) results.append(element('p', t('暂无运行结果。'), 'muted empty-result'));
+    const [kind, result] = entries.find(([key]) => key === state.lastRun) || entries[0] || [];
+    const highlight = section(t('运行结果'), undefined, results);
+    highlight.classList.add('run-highlight');
+    const outcome = element('div', undefined, 'run-outcome');
+    outcome.dataset.outcome = result ? result.success ? 'success' : 'failure' : 'idle';
+    const icon = element('span', result ? result.success ? '✓' : '!' : '·', 'run-mark');
+    icon.setAttribute('aria-hidden', 'true');
+    append(outcome, icon, element('strong', result ? runOutcome(result, kind) : t(current.canRun ? '准备就绪' : '等待工程检测'), 'run-headline'));
+    highlight.append(outcome, element('strong', t('操作进行中'), 'run-headline run-active-title'), status, runProgress);
+    const context = element('div', undefined, 'run-context');
+    const problem = !result?.success && result?.problems?.find(item => !/warning|警告/i.test(item.severity));
+    if (problem) problemRows(context, [problem]);
+    else if (!result) context.append(element('p', t('暂无运行结果。'), 'muted'));
+    else if (result.success && result.firmware?.length) {
+      const file = (result.firmware.includes(options.firmwareElfPath) ? options.firmwareElfPath : result.firmware[0]);
+      pathValue(context, t('固件 ELF'), file);
+    }
+    const output = element('button', t('查看输出'), 'text-action run-output');
+    output.addEventListener('click', () => send('logs'));
+    highlight.append(context, output);
+    if (!entries.length) return;
+    const history = section(t('运行详情'), undefined, results);
+    history.classList.add('run-history');
     for (const [kind, result] of entries) {
-      const title = kind === 'build' ? t('编译结果') : kind === 'flash' ? t('烧录结果') : t('软件检查结果');
-      const details = detailPanel(results, `result-${kind}`, `${title} · ${result.success ? t('成功') : t('失败')}`);
+      const details = detailPanel(history, `result-${kind}`, runOutcome(result, kind));
       details.classList.add(result.success ? 'result-success' : 'result-failure');
-      if (!local.details.has(`result-${kind}`) && (!result.success || kind === entries[0][0])) details.open = true;
       if (result.effectiveConfiguration) text(details, t('实际构建配置'), result.effectiveConfiguration);
       if (result.openOcdChecked !== undefined) text(details, t('OpenOCD 脚本解析'), result.openOcdChecked ? t('已检查') : t('未检查'));
       if (kind === 'flash') text(details, t('写入设备'), result.flashed ? t('已完成') : t('未执行'));
@@ -299,11 +363,16 @@
     if (setupWizard(state)) return;
     const panel = section(t('构建与烧录设置'), t('生成 VS Code 编译和烧录任务；软件检查只进行配置、编译与脚本解析。'));
     text(panel, t('芯片'), project.chip); if (project.chipEvidence) text(panel, t('识别依据'), project.chipEvidence);
-    presetFields(panel, state);
-    configurationField(panel, state);
-    field(panel, 'buildDirectory', t('构建目录'), options.buildDirectory);
-    field(panel, 'targetScript', t('OpenOCD 目标脚本'), options.targetScript);
-    probeFields(panel, state);
+    const build = element('fieldset', undefined, 'settings-group');
+    build.append(element('legend', t('构建参数')));
+    presetFields(build, state);
+    configurationField(build, state);
+    field(build, 'buildDirectory', t('构建目录'), options.buildDirectory);
+    const probe = element('fieldset', undefined, 'settings-group');
+    probe.append(element('legend', t('探针与目标')));
+    field(probe, 'targetScript', t('OpenOCD 目标脚本'), options.targetScript);
+    probeFields(probe, state);
+    panel.append(append(element('div', undefined, 'settings-columns'), build, probe));
     if (options.firmwareElfPath) text(panel, t('已选择的固件'), options.firmwareElfPath);
     actions(panel, button(t('写入 VS Code 任务'), 'writeTasks'), button(t('预览改动'), 'previewTasks', {}, true));
     const more = advancedPanel(panel, 'project-checks', t('软件检查与配置向导'));
@@ -315,16 +384,21 @@
     text(panel, t('源文件夹'), state.folder);
     actions(panel, button(t('选择源文件夹…'), 'pickSourceFolder'), button(t('重新扫描'), 'scanSources', {}, true));
     const targets = state.scan?.targets || state.inspection?.targets || [];
-    field(panel, 'sourceTarget', t('构建目标'), state.options.sourceTarget, targets);
+    if (!state.scan) field(panel, 'sourceTarget', t('构建目标'), state.options.sourceTarget, targets);
     if (state.scan) {
       list(panel, state.scan.notes, '');
       const registered = section(t('已注册文件'));
       if (state.scan.alreadyRegisteredFiles?.length) detailPanel(registered, 'registered-files', t('{0} 个文件', state.scan.alreadyRegisteredFiles.length)).append(element('pre', state.scan.alreadyRegisteredFiles.join('\n'), 'registered-files'));
       else list(registered, [], t('没有已注册文件。'));
       const selection = section(t('选择文件'));
-      const counter = element('p', '', 'muted'); selection.append(counter);
-      const search = element('input'); search.type = 'search'; search.placeholder = t('搜索文件名或路径'); search.value = local.search ?? state.options.search ?? ''; search.setAttribute('aria-label', t('搜索源文件')); search.dataset.sourceSearch = ''; selection.append(search);
-      actions(selection, button(t('全选'), 'selectAllSources', { selected: true }, true), button(t('清空选择'), 'selectAllSources', { selected: false }, true));
+      selection.classList.add('source-picker');
+      const controls = element('div', undefined, 'source-controls');
+      selection.append(controls);
+      field(controls, 'sourceTarget', t('构建目标'), state.options.sourceTarget, targets);
+      const counter = element('p', '', 'source-count');
+      const search = element('input'); search.type = 'search'; search.placeholder = t('搜索文件名或路径'); search.value = local.search ?? state.options.search ?? ''; search.setAttribute('aria-label', t('搜索源文件')); search.dataset.sourceSearch = '';
+      controls.append(search);
+      actions(controls, counter, button(t('全选'), 'selectAllSources', { selected: true }, true), button(t('清空选择'), 'selectAllSources', { selected: false }, true));
       const rows = element('div', undefined, 'source-list'); rows.setAttribute('role', 'group'); rows.setAttribute('aria-label', t('选择文件')); selection.append(rows);
       sourceView = virtualSources(rows, search, counter, state);
       actions(selection, button(t('确认写入…'), 'writeSources'), button(t('预览改动'), 'previewSources', {}, true));
@@ -662,54 +736,25 @@
     if (message.page === 'sources' && sourceRevision !== undefined) state.scan = state.scan ? { sourceRevision } : undefined;
     return JSON.stringify([message.root, message.page, message.language, message.languagePreference, message.unavailable, message.canRun, message.configuredTools, message.intelligence, state]);
   }
-  // Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417
+  // Lucian UX/UI Prompt #242 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#242
   function moveNavigationPill() {
     const active = navigation.querySelector('.active');
     navigationPill.hidden = !active;
     if (!active?.offsetWidth) return;
-    navigationPill.style.setProperty('--py', `${active.offsetTop}px`);
-    navigationPill.style.setProperty('--ph', `${active.offsetHeight}px`);
-  }
-  function renderSidebar() {
-    sidebar.hidden = !sidebarOpen;
-    workspaceLayout.classList.toggle('sidebar-hidden', !sidebarOpen);
-    sidebarToggle.setAttribute('aria-expanded', String(sidebarOpen));
-    const label = sidebarOpen ? t('收起导航') : t('展开导航');
-    sidebarToggle.title = label;
-    sidebarToggle.setAttribute('aria-label', label);
-    document.getElementById('navigation-label').textContent = t('导航');
-  }
-  function closeCompactSidebar(restoreFocus = false) {
-    if (!compactLayout.matches || !sidebarOpen) return;
-    sidebarOpen = false;
-    renderSidebar();
-    if (restoreFocus) sidebarToggle.focus({ preventScroll: true });
+    navigationPill.style.width = `${active.offsetWidth}px`;
+    navigationPill.style.transform = `translateX(${active.offsetLeft}px)`;
+    if (active.offsetLeft < navigation.scrollLeft || active.offsetLeft + active.offsetWidth > navigation.scrollLeft + navigation.clientWidth) {
+      navigation.scrollTo({ left: Math.max(0, active.offsetLeft - (navigation.clientWidth - active.offsetWidth) / 2), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   }
   new ResizeObserver(moveNavigationPill).observe(navigation);
-  sidebarToggle.addEventListener('click', () => {
-    sidebarOpen = !sidebarOpen;
-    renderSidebar();
-  });
-  compactLayout.addEventListener('change', () => {
-    sidebarOpen = !compactLayout.matches;
-    const focused = sidebar.contains(document.activeElement);
-    renderSidebar();
-    if (!sidebarOpen && focused) sidebarToggle.focus({ preventScroll: true });
-  });
-  document.addEventListener('pointerdown', event => {
-    if (!sidebar.contains(event.target) && !sidebarToggle.contains(event.target)) closeCompactSidebar(sidebar.contains(document.activeElement));
-  });
-  sidebar.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && compactLayout.matches) { event.preventDefault(); closeCompactSidebar(true); }
-  });
-  renderSidebar();
   navigation.addEventListener('keydown', event => {
     const tabs = [...navigation.querySelectorAll('button:not(:disabled)')];
     const index = tabs.indexOf(event.target);
-    if (index < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    if (index < 0 || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
-      (index + (event.key === 'ArrowDown' ? 1 : -1) + tabs.length) % tabs.length;
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
     tabs[next].focus();
   });
   function navigationIcon(id) {
@@ -739,16 +784,17 @@
     const focusDestination = previousFocus?.dataset.destination;
     navigation.replaceChildren(navigationPill); secondary.replaceChildren();
     const pages = message.pages || [];
-    const activeCategory = pages.find(([id]) => id === message.page)?.[3];
+    const selectedPage = pages.find(([id]) => id === message.page);
+    const activeCategory = selectedPage?.[3];
+    document.getElementById('page-title').textContent = activeCategory || selectedPage?.[1] || t('STM32 工程助手');
     const displayed = new Set();
     const tab = (id, label, active, currentType) => {
       const primary = currentType !== 'secondary';
-      const item = element('button', primary ? undefined : label, `${primary ? 'u417-it' : ''}${active ? ' active' : ''}`.trim());
-      if (primary) item.append(navigationIcon(id), element('span', label, 'u417-lb'));
+      const item = element('button', primary ? undefined : label, `${primary ? 'u242-ch' : ''}${active ? ' active' : ''}`.trim());
+      if (primary) item.append(navigationIcon(id), element('span', label));
       item.dataset.destination = id;
       if (active) item.setAttribute('aria-current', currentType === 'group' ? 'true' : 'page');
       item.addEventListener('click', () => {
-        if (primary) closeCompactSidebar(true);
         if (id === current.page) return;
         workspaceMain.scrollTo(0, 0);
         send('navigate', { page: id });
@@ -771,6 +817,7 @@
     const selectionStart = focused?.selectionStart, selectionEnd = focused?.selectionEnd;
     if (focusedKey && focused.value !== String(current?.state?.options?.[focusedKey] ?? '')) local?.drafts.set(focusedKey, focused.value);
     current = message;
+    document.body.dataset.page = message.page;
     if (message.page !== 'signals') lastWorkbenchPage = message.page;
     const viewKey = `${message.root || ''}\n${message.page}`;
     if (!views.has(viewKey)) views.set(viewKey, { drafts: new Map(), details: new Map(), sourceScroll: 0, search: undefined });
@@ -783,7 +830,6 @@
       const node = document.getElementById(id); if (node) node.textContent = t(source);
     }
     updateLanguagePreference(message.languagePreference || 'auto');
-    renderSidebar();
     renderQuickActions();
     const workspace = document.getElementById('workspace');
     const projectName = message.root?.split(/[\\/]/).filter(Boolean).pop();

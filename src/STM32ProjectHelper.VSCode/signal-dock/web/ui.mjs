@@ -1,5 +1,5 @@
 const translations = {
-  '实时波形': 'Live Signals', '运行示例': 'Run demo',
+  '实时波形': 'Live Signals', '运行示例': 'Run demo', '工具': 'Tools',
   '返回工作台': 'Back to workbench', '数据统计': 'Data stats',
   '清除数据': 'Clear data',
   '实时监测': 'Live monitoring', '控件': 'Widget', '命令': 'Commands', '终端': 'Terminal', '通道': 'Channel', '设置': 'Settings',

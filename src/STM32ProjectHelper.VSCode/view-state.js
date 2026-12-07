@@ -15,7 +15,7 @@ function viewState(state, page) {
   const common = { options: state.options, status: state.status, percent: state.percent || 0, fixedConfiguration: state.fixedConfiguration,
     savedFilesNotice: state.savedFilesNotice, staleToolsNotice: state.staleToolsNotice, syncNotice: state.syncNotice, wizard: state.wizard, preview: previewSummary(state.preview),
     sourceRevision: state.sourceRevision || 0, selectionRevision: state.selectionRevision || 0 };
-  if (page === 'overview') return { ...common, inspection: state.inspection ? { project: { chip: state.inspection.project?.chip } } : undefined,
+  if (page === 'overview') return { ...common, lastRun: state.lastRun, inspection: state.inspection ? { project: { chip: state.inspection.project?.chip } } : undefined,
     verification: resultSummary(state.verification), buildResult: resultSummary(state.buildResult), flashResult: resultSummary(state.flashResult) };
   if (page === 'configure') return { ...common, inspection: state.inspection };
   if (page === 'sources') return { ...common, inspection: state.inspection ? { targets: state.inspection.targets } : undefined, folder: state.folder, scan: state.scan, selectedFiles: state.selectedFiles };

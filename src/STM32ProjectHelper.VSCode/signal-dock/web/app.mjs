@@ -1,3 +1,4 @@
+import '../../media/ui-theme.css';
 import './app.css';
 import './instruments.css';
 import './recording.css';
@@ -130,7 +131,11 @@ function renderShell() {
   const inspectorToggle = $('#toggleInspector');
   inspectorToggle.classList.toggle('is-active', showInspector);
   inspectorToggle.setAttribute('aria-expanded', String(showInspector));
-  for (const node of $$('[data-sidebar]')) node.classList.toggle('is-active', viewVisible('sidebar') && model.sidebar === node.dataset.sidebar);
+  for (const node of $$('[data-sidebar]')) {
+    const active = viewVisible('sidebar') && model.sidebar === node.dataset.sidebar;
+    node.classList.toggle('is-active', active);
+    node.setAttribute('aria-pressed', String(active));
+  }
   renderStatus();
 }
 
@@ -589,6 +594,7 @@ function renderStatus() {
   $('#statusText').textContent = t(connecting ? '连接中' : active ? '在线' : '离线');
   $('#connect').textContent = t(connecting ? '连接中' : active ? '断开' : '连接');
   $('#connect').disabled = connecting;
+  $('#connect').classList.toggle('primary', !active);
   $('#startDemo').disabled = active || connecting;
   $('#startDemo').hidden = active || connecting;
   $('#transport').disabled = active || connecting;
@@ -830,7 +836,6 @@ window.addEventListener('message', event => {
 
 for (const node of $$('[data-action]')) node.addEventListener('click', () => void clickAction(node.dataset.action));
 for (const node of $$('[data-archive]')) node.addEventListener('click', () => void archive(node.dataset.archive));
-for (const node of $$('[data-view]')) node.addEventListener('click', () => toggleView(node.dataset.view));
 for (const node of $$('[data-sidebar]')) node.addEventListener('click', () => {
   const kind = node.dataset.sidebar;
   setViewVisible('sidebar', !(viewVisible('sidebar') && model.sidebar === kind));

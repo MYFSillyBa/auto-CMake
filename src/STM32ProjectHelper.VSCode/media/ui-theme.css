@@ -1,0 +1,56 @@
+/* Refactoring UI · content first, one primary action, quiet metadata. */
+:root {
+  --ui-size-caption: 0.8125rem;
+  --ui-size-body: 0.9375rem;
+  --ui-size-heading: 1.1875rem;
+  --ui-size-display: 1.5rem;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+  --ui-radius-control: 8px;
+  --ui-radius-panel: 12px;
+  --ui-elevation-menu: 0 2px 6px #20272e16, 0 12px 30px #20272e20;
+}
+body {
+  --ui-canvas: #f6f5f2;
+  --ui-surface: #eeede9;
+  --ui-panel: #fdfcfa;
+  --ui-rule: #d7d9d9;
+  --ui-ink: #242b33;
+  --ui-subtle: #53606b;
+  --ui-chip: #155b9a;
+  --ui-chip-ink: #fff;
+  --ui-chip-soft: #e3edf7;
+  --ui-positive: #196047;
+  --ui-negative: #982d36;
+}
+body:is(.vscode-dark, [data-theme='dark']) {
+  --ui-canvas: #181b1f;
+  --ui-surface: #202429;
+  --ui-panel: #252a30;
+  --ui-rule: #414b55;
+  --ui-ink: #edf1f5;
+  --ui-subtle: #afbbc6;
+  --ui-chip: #9ac9f4;
+  --ui-chip-ink: #10283c;
+  --ui-chip-soft: #283b4e;
+  --ui-positive: #8adcb1;
+  --ui-negative: #ffabb0;
+  --ui-elevation-menu: 0 3px 8px #0004, 0 12px 30px #0005;
+}
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) {
+  --ui-canvas: var(--vscode-editor-background);
+  --ui-surface: var(--vscode-sideBar-background);
+  --ui-panel: var(--vscode-editor-background);
+  --ui-rule: var(--vscode-contrastBorder, currentColor);
+  --ui-ink: var(--vscode-foreground);
+  --ui-subtle: var(--vscode-foreground);
+  --ui-chip: var(--vscode-textLink-foreground);
+  --ui-chip-ink: var(--vscode-editor-background);
+  --ui-chip-soft: var(--vscode-list-activeSelectionBackground, var(--ui-surface));
+  --ui-positive: var(--vscode-testing-iconPassed, var(--ui-ink));
+  --ui-negative: var(--vscode-errorForeground, var(--ui-ink));
+}
