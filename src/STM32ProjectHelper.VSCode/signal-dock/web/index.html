@@ -11,17 +11,19 @@
 <div id="app">
   <header class="topbar">
     <div class="toolbar">
-      <button id="backWorkbench" class="workbench-return" aria-label="返回工作台" data-label="返回工作台" title="返回工作台" data-title="返回工作台"><span aria-hidden="true">←</span> <span data-t="返回工作台">返回工作台</span></button>
-      <div class="connection-controls">
-        <select id="transport" aria-label="连接类型" data-label="连接类型"></select>
-        <select id="serialPort" data-serial-ports aria-label="串口设备" data-label="串口设备" hidden></select>
-        <input id="serialBaud" aria-label="波特率" data-label="波特率" title="波特率" data-title="波特率" type="number" min="1" max="12000000" list="baudRates" hidden>
-        <datalist id="baudRates"><option value="9600"><option value="19200"><option value="38400"><option value="57600"><option value="100000"><option value="115200"><option value="230400"><option value="460800"><option value="921600"><option value="1000000"></datalist>
-        <select id="engine" aria-label="协议引擎" data-label="协议引擎"></select>
-        <button id="connectionSettings" aria-label="连接设置" data-label="连接设置" title="连接设置" data-title="连接设置"><span aria-hidden="true">⚙</span></button>
+      <div class="connection-group">
+        <button id="backWorkbench" class="workbench-return" aria-label="返回工作台" data-label="返回工作台" title="返回工作台" data-title="返回工作台"><span aria-hidden="true">←</span> <span data-t="返回工作台">返回工作台</span></button>
+        <div class="connection-controls">
+          <select id="transport" aria-label="连接类型" data-label="连接类型"></select>
+          <select id="serialPort" data-serial-ports aria-label="串口设备" data-label="串口设备" hidden></select>
+          <input id="serialBaud" aria-label="波特率" data-label="波特率" title="波特率" data-title="波特率" type="number" min="1" max="12000000" list="baudRates" hidden>
+          <datalist id="baudRates"><option value="9600"><option value="19200"><option value="38400"><option value="57600"><option value="100000"><option value="115200"><option value="230400"><option value="460800"><option value="921600"><option value="1000000"></datalist>
+          <select id="engine" aria-label="协议引擎" data-label="协议引擎"></select>
+          <button id="connectionSettings" aria-label="连接设置" data-label="连接设置" title="连接设置" data-title="连接设置"><span aria-hidden="true">⚙</span></button>
+        </div>
+        <button id="connect" class="primary"><span data-t="连接">连接</span></button>
+        <button id="startDemo" data-action="demo" data-t="运行示例">运行示例</button>
       </div>
-      <button id="connect" class="primary"><span data-t="连接">连接</span></button>
-      <button id="startDemo" data-action="demo" data-t="运行示例">运行示例</button>
       <div class="capture-controls">
         <button id="recordData" disabled>开始记录</button>
         <button id="clearSamples" class="danger" data-action="clearSamples" data-t="清除数据" disabled>清除数据</button>

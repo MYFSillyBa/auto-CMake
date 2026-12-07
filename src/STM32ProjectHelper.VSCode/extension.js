@@ -408,9 +408,15 @@ class Workbench {
   <link rel="stylesheet" href="${resource('workbench.css')}">
 </head>
 <body>
-  <header>
-    <img src="${resource('chip.svg')}" alt="">
-    <div class="workspace-heading"><h1 id="app-title">${this.t('STM32 工程助手')}</h1><p id="workspace"></p></div>
+  <header class="workspace-toolbar">
+    <div class="workspace-brand">
+      <button id="navigation-toggle" class="u417-tg" type="button" aria-controls="workspace-sidebar" aria-expanded="true">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><path d="M7 3.5v11"/></svg><span id="navigation-label"></span>
+      </button>
+      <img src="${resource('chip.svg')}" alt="">
+      <div class="workspace-heading"><h1 id="app-title">${this.t('STM32 工程助手')}</h1><p id="workspace"></p></div>
+    </div>
+    <div class="quick-actions" id="quick-actions"></div>
     <div class="header-tools">
       <!-- Lucian UX/UI Prompt #448 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#448 -->
       <div class="ux u448" id="language-picker">
@@ -429,12 +435,16 @@ class Workbench {
       <button id="refresh" class="secondary">${this.t('重新检测')}</button>
     </div>
   </header>
-  <div class="workspace-layout">
-    <!-- Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 -->
-    <nav id="navigation" class="ux u039-tabs" aria-label="${this.t('工程操作')}"><span class="u039-pill" aria-hidden="true"></span></nav>
-    <nav id="subnavigation" aria-label="${this.t('分类功能')}" hidden></nav>
-    <div id="status" role="status" aria-live="polite"></div>
-    <main id="content"></main>
+  <div class="workspace-layout ux u417" id="workspace-layout">
+    <!-- Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 -->
+    <aside id="workspace-sidebar" class="u417-sb">
+      <nav id="navigation" class="u417-nav" aria-label="${this.t('工程操作')}"><span class="u417-pl" aria-hidden="true"></span></nav>
+    </aside>
+    <div class="workspace-main" id="workspace-main">
+      <nav id="subnavigation" aria-label="${this.t('分类功能')}" hidden></nav>
+      <div id="status" role="status" aria-live="polite"></div>
+      <main id="content"></main>
+    </div>
     <section id="signals-region" hidden aria-label="${this.t('实时波形')}"></section>
   </div>
   <footer>

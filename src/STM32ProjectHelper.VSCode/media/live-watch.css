@@ -1,8 +1,10 @@
 * { box-sizing: border-box; }
-:root { --line: var(--vscode-panel-border, #68768a55); --link: var(--vscode-textLink-foreground, #92b9ff); --green: var(--vscode-testing-iconPassed, #2a956c); --change: color-mix(in srgb, var(--link) 32%, transparent); --surface: color-mix(in srgb, var(--vscode-sideBar-background) 94%, var(--link)); }
+:root { --line: var(--vscode-panel-border, #68768a55); --link: #33628f; --green: var(--vscode-testing-iconPassed, #2a956c); --change: color-mix(in srgb, var(--link) 28%, transparent); --surface: color-mix(in srgb, var(--vscode-sideBar-background) 95%, currentColor); }
+body.vscode-dark { --link: #a5c9ec; }
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) { --link: var(--vscode-textLink-foreground); --line: var(--vscode-contrastBorder, currentColor); }
 body { display: flex; flex-direction: column; min-width: 0; height: 100vh; margin: 0; padding: 0 8px 8px; background: var(--vscode-sideBar-background); color: var(--vscode-foreground); font: var(--vscode-font-size, 13px) var(--vscode-font-family, sans-serif); }
 [hidden] { display: none !important; }
-header { flex: none; padding: 8px; margin: 3px 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+header { flex: none; padding: 8px 5px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
 .connection-row, .status, .actions, form { display: flex; align-items: center; gap: 7px; }
 .connection-row { justify-content: space-between; }
 #sidebar-size { padding: 2px 6px; line-height: 1.2; flex-shrink: 0; }
@@ -26,7 +28,7 @@ input { background: var(--vscode-input-background); padding: 6px 8px; width: 100
 form button { flex-shrink: 0; }
 #firmware { color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88em; }
 #notice { font-size: .9em; color: var(--vscode-editorWarning-foreground, #dfa84d); margin: 7px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.watch-table { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.watch-table { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 7px; }
 table { width: 100%; min-width: 215px; border-collapse: collapse; table-layout: fixed; font: .92em var(--vscode-editor-font-family, monospace); }
 th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 th { position: sticky; top: 0; z-index: 1; color: var(--vscode-descriptionForeground); background: var(--surface); font-family: var(--vscode-font-family, sans-serif); white-space: normal; overflow-wrap: anywhere; }

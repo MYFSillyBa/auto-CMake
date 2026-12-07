@@ -4,7 +4,13 @@
   const content = document.getElementById('content');
   const status = document.getElementById('status');
   const navigation = document.getElementById('navigation');
-  const navigationPill = navigation.querySelector('.u039-pill');
+  const navigationPill = navigation.querySelector('.u417-pl');
+  const sidebar = document.getElementById('workspace-sidebar');
+  const sidebarToggle = document.getElementById('navigation-toggle');
+  const workspaceLayout = document.getElementById('workspace-layout');
+  const workspaceMain = document.getElementById('workspace-main');
+  const compactLayout = matchMedia('(max-width: 740px)');
+  let sidebarOpen = !compactLayout.matches;
   const signalsRegion = document.getElementById('signals-region');
   let signalsFrame, requestingSignals;
   let lastWorkbenchPage = 'overview';
@@ -214,43 +220,51 @@
     const preset = presets.find(p => p.name === options.configurePreset);
     field(panel, 'buildPreset', t('构建预设'), options.buildPreset, [{ value: '', label: t('自动检测') }, ...(preset?.buildPresets || []).map(p => ({ value: p.name, label: p.displayName || p.name }))]);
   }
-  function execution(state) {
-    const options = state.options, firmware = firmwareChoices(state);
-    const panel = section(t('编译、烧录与调试'));
-    panel.classList.add('command-card');
-    const toolbar = element('div', undefined, 'quick-actions');
+  function renderQuickActions() {
+    const toolbar = document.getElementById('quick-actions');
+    if (toolbar.dataset.language === current.language) {
+      for (const item of toolbar.children) lock(item, !current.canRun);
+      return;
+    }
+    toolbar.dataset.language = current.language;
+    toolbar.replaceChildren();
     for (const [label, action, key] of [['编译', 'build', 'F8'], ['烧录', 'flash', 'F7'], ['调试', 'startDebug', 'F6']]) {
       const item = lock(button(t(label), action, {}, action !== 'build'), !current.canRun);
       item.append(element('kbd', key));
       item.setAttribute('aria-keyshortcuts', key);
       toolbar.append(item);
     }
-    panel.append(toolbar);
+  }
+  function execution(state) {
+    const options = state.options, firmware = firmwareChoices(state);
+    const layout = element('div', undefined, 'overview-layout');
+    content.append(layout);
+    const results = section(t('运行结果'), undefined, layout);
+    results.classList.add('run-results');
+    const projectInfo = section(t('工程信息'), undefined, layout);
+    projectInfo.classList.add('command-project');
     const summary = element('dl', undefined, 'project-summary');
-    for (const [label, value] of [['芯片', state.inspection?.project?.chip], ['构建配置', options.configuration], ['调试探针', probeName(options.probeType)]]) {
+    for (const [label, value] of [['芯片', state.inspection?.project?.chip], ['构建配置', state.fixedConfiguration || options.configuration], ['调试探针', probeName(options.probeType)], ['构建目录', options.buildDirectory]]) {
       summary.append(append(element('div'), element('dt', t(label)), element('dd', value || '—')));
     }
-    const projectInfo = element('div', undefined, 'command-project');
-    panel.append(projectInfo);
     projectInfo.append(summary);
     if (firmware.length > 1) field(projectInfo, 'firmwareElfPath', t('固件 ELF'), options.firmwareElfPath, [{ value: '', label: t('请选择固件目标') }, ...firmware.map(value => ({ value, label: value }))]);
     else text(projectInfo, t('固件 ELF'), firmware[0] || t('编译后确定固件输出'));
-    if (firmware.length > 1 && !options.firmwareElfPath) append(panel, element('p', t('存在多个固件输出；烧录或分析前请选择目标。'), 'warning'));
+    if (firmware.length > 1 && !options.firmwareElfPath) append(projectInfo, element('p', t('存在多个固件输出；烧录或分析前请选择目标。'), 'warning'));
     const wizardPending = state.wizard && !state.wizard.complete && !state.wizard.dismissed;
     const setup = button(t(wizardPending ? '开始配置' : '查看构建与烧录设置'), 'navigate', { page: 'configure' }, true);
     setup.classList.add('text-action');
-    panel.append(setup);
+    projectInfo.append(setup);
     const runProgress = element('progress');
     runProgress.id = 'command-progress'; runProgress.max = 100; runProgress.hidden = true;
-    panel.append(status, runProgress);
+    results.append(status, runProgress);
     const entries = [['build', state.buildResult], ['flash', state.flashResult], ['verify', state.verification]].filter(([, result]) => result);
-    if (!entries.length) return;
-    const results = section(t('运行结果'));
+    if (!entries.length) results.append(element('p', t('暂无运行结果。'), 'muted empty-result'));
     for (const [kind, result] of entries) {
       const title = kind === 'build' ? t('编译结果') : kind === 'flash' ? t('烧录结果') : t('软件检查结果');
       const details = detailPanel(results, `result-${kind}`, `${title} · ${result.success ? t('成功') : t('失败')}`);
       details.classList.add(result.success ? 'result-success' : 'result-failure');
-      if (!result.success && !local.details.has(`result-${kind}`)) details.open = true;
+      if (!local.details.has(`result-${kind}`) && (!result.success || kind === entries[0][0])) details.open = true;
       if (result.effectiveConfiguration) text(details, t('实际构建配置'), result.effectiveConfiguration);
       if (result.openOcdChecked !== undefined) text(details, t('OpenOCD 脚本解析'), result.openOcdChecked ? t('已检查') : t('未检查'));
       if (kind === 'flash') text(details, t('写入设备'), result.flashed ? t('已完成') : t('未执行'));
@@ -648,26 +662,71 @@
     if (message.page === 'sources' && sourceRevision !== undefined) state.scan = state.scan ? { sourceRevision } : undefined;
     return JSON.stringify([message.root, message.page, message.language, message.languagePreference, message.unavailable, message.canRun, message.configuredTools, message.intelligence, state]);
   }
-  // Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039
+  // Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417
   function moveNavigationPill() {
     const active = navigation.querySelector('.active');
     navigationPill.hidden = !active;
     if (!active?.offsetWidth) return;
-    navigationPill.style.setProperty('--x', `${active.offsetLeft}px`);
-    navigationPill.style.setProperty('--y', `${active.offsetTop}px`);
-    navigationPill.style.setProperty('--w', `${active.offsetWidth}px`);
-    navigationPill.style.setProperty('--h', `${active.offsetHeight}px`);
+    navigationPill.style.setProperty('--py', `${active.offsetTop}px`);
+    navigationPill.style.setProperty('--ph', `${active.offsetHeight}px`);
+  }
+  function renderSidebar() {
+    sidebar.hidden = !sidebarOpen;
+    workspaceLayout.classList.toggle('sidebar-hidden', !sidebarOpen);
+    sidebarToggle.setAttribute('aria-expanded', String(sidebarOpen));
+    const label = sidebarOpen ? t('收起导航') : t('展开导航');
+    sidebarToggle.title = label;
+    sidebarToggle.setAttribute('aria-label', label);
+    document.getElementById('navigation-label').textContent = t('导航');
+  }
+  function closeCompactSidebar(restoreFocus = false) {
+    if (!compactLayout.matches || !sidebarOpen) return;
+    sidebarOpen = false;
+    renderSidebar();
+    if (restoreFocus) sidebarToggle.focus({ preventScroll: true });
   }
   new ResizeObserver(moveNavigationPill).observe(navigation);
+  sidebarToggle.addEventListener('click', () => {
+    sidebarOpen = !sidebarOpen;
+    renderSidebar();
+  });
+  compactLayout.addEventListener('change', () => {
+    sidebarOpen = !compactLayout.matches;
+    const focused = sidebar.contains(document.activeElement);
+    renderSidebar();
+    if (!sidebarOpen && focused) sidebarToggle.focus({ preventScroll: true });
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!sidebar.contains(event.target) && !sidebarToggle.contains(event.target)) closeCompactSidebar(sidebar.contains(document.activeElement));
+  });
+  sidebar.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && compactLayout.matches) { event.preventDefault(); closeCompactSidebar(true); }
+  });
+  renderSidebar();
   navigation.addEventListener('keydown', event => {
     const tabs = [...navigation.querySelectorAll('button:not(:disabled)')];
     const index = tabs.indexOf(event.target);
-    if (index < 0 || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    if (index < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
-      (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      (index + (event.key === 'ArrowDown' ? 1 : -1) + tabs.length) % tabs.length;
     tabs[next].focus();
   });
+  function navigationIcon(id) {
+    const paths = {
+      overview: 'M3 8.2 9 3.2l6 5V15h-3.8v-3.8H6.8V15H3z',
+      configure: 'M2.8 6V4.4h4l1.5 1.8h6.9v7.4H2.8z',
+      tools: 'M4 4.5h10v9H4zM4 7h10M6.5 9.3l1.4 1.3-1.4 1.3m3.3 0h2',
+      development: 'M6 6h6v5.5a3 3 0 0 1-6 0zM7 6V4l2-1 2 1v2M3 8h3m6 0h3M3 11h3m6 0h3m-11 4 2-2m6 0 2 2',
+      signals: 'M2.5 9h3l2-4 2.5 8 2-4h3.5',
+      liveWatch: 'M2.3 9s2.4-4 6.7-4 6.7 4 6.7 4-2.4 4-6.7 4-6.7-4-6.7-4zM7 9h4',
+    };
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    svg.setAttribute('viewBox', '0 0 18 18'); svg.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', paths[id] || paths.overview); svg.append(path);
+    return svg;
+  }
   function renderNavigation(message) {
     const secondary = document.getElementById('subnavigation');
     navigation.setAttribute('aria-label', t('工程操作'));
@@ -683,12 +742,15 @@
     const activeCategory = pages.find(([id]) => id === message.page)?.[3];
     const displayed = new Set();
     const tab = (id, label, active, currentType) => {
-      const item = element('button', label, `${currentType === 'group' || currentType === 'primary' ? 'u039-tab' : ''}${active ? ' active' : ''}`.trim());
+      const primary = currentType !== 'secondary';
+      const item = element('button', primary ? undefined : label, `${primary ? 'u417-it' : ''}${active ? ' active' : ''}`.trim());
+      if (primary) item.append(navigationIcon(id), element('span', label, 'u417-lb'));
       item.dataset.destination = id;
       if (active) item.setAttribute('aria-current', currentType === 'group' ? 'true' : 'page');
       item.addEventListener('click', () => {
+        if (primary) closeCompactSidebar(true);
         if (id === current.page) return;
-        window.scrollTo(0, 0);
+        workspaceMain.scrollTo(0, 0);
         send('navigate', { page: id });
       });
       return item;
@@ -696,7 +758,7 @@
     for (const [id, title, , category] of pages) {
       if (!category || !displayed.has(category)) navigation.append(tab(id, category || title, category ? category === activeCategory : id === message.page, category ? 'group' : 'primary'));
       if (category) displayed.add(category);
-      if (category && category === activeCategory) secondary.append(tab(id, title, id === message.page, 'page'));
+      if (category && category === activeCategory) secondary.append(tab(id, title, id === message.page, 'secondary'));
     }
     secondary.hidden = !secondary.childElementCount;
     if (focusContainer) ([...focusContainer.querySelectorAll('button')].find(item => item.dataset.destination === focusDestination) || focusContainer.querySelector('.active'))?.focus({ preventScroll: true });
@@ -721,9 +783,14 @@
       const node = document.getElementById(id); if (node) node.textContent = t(source);
     }
     updateLanguagePreference(message.languagePreference || 'auto');
+    renderSidebar();
+    renderQuickActions();
     const workspace = document.getElementById('workspace');
     const projectName = message.root?.split(/[\\/]/).filter(Boolean).pop();
-    document.getElementById('app-title').textContent = projectName || t('STM32 工程助手');
+    const configuration = message.state?.fixedConfiguration || message.state?.options?.configuration;
+    const appTitle = document.getElementById('app-title');
+    appTitle.textContent = projectName || t('STM32 工程助手');
+    if (projectName && configuration) appTitle.append(element('span', configuration, 'toolbar-configuration'));
     workspace.textContent = message.root || t('尚未打开工作区');
     workspace.title = message.root || '';
     renderNavigation(message);

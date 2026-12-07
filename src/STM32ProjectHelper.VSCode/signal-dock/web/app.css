@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg: #17171b; --surface: #1c1c21; --panel: #202026; --raised: #2b2b34;
-  --edge: #3b3a45; --edge-soft: #303039; --ink: #eeedf3; --muted: #aaa8b6;
-  --accent: #c7b6f4; --accent-ink: #241b39; --bad: #ffaaa1; --grid: #31313a;
-  --blue: #a6bfff; --online: #86d4a3; --scale: 1; --terminal-height: 205px;
+  --bg: #1b1d21; --surface: #212429; --panel: #262a30; --raised: #313741;
+  --edge: #3b434d; --edge-soft: #30363e; --ink: #e7ecf2; --muted: #aeb7c2;
+  --accent: #a5c9ec; --accent-ink: #142739; --bad: #ffaaa1; --grid: #343b45;
+  --blue: #a5c9ec; --online: #86d4a3; --scale: 1; --terminal-height: 205px;
 }
 body[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f1ed; --surface: #faf8f4; --panel: #fffefa; --raised: #ede8e2;
-  --edge: #d8d0c9; --edge-soft: #e7e0d9; --ink: #292530; --muted: #625b6a;
-  --accent: #624b88; --accent-ink: #fff; --bad: #a5262c; --grid: #e9e2db;
-  --blue: #254f9c; --online: #278056;
+  --bg: #f7f8fa; --surface: #f0f2f5; --panel: #fff; --raised: #e5eaf0;
+  --edge: #d2dae3; --edge-soft: #dce2ea; --ink: #232c38; --muted: #536272;
+  --accent: #33628f; --accent-ink: #fff; --bad: #a5262c; --grid: #e2e8ef;
+  --blue: #33628f; --online: #278056;
 }
 body[data-theme="vscode"] {
   --bg: var(--vscode-editor-background); --surface: var(--vscode-sideBar-background);
@@ -49,13 +49,14 @@ hr { border: 0; border-top: 1px solid var(--edge); margin: 5px 0; }
 .muted { color: var(--muted); }
 .spacer { flex: 1; }
 #app { display: flex; flex-direction: column; height: 100%; }
-.topbar { padding: 6px 10px; border-bottom: 1px solid var(--edge-soft); background: var(--surface); z-index: 5; }
-.toolbar, .connection-controls, .capture-controls, .toolbar-menus { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; }
-.toolbar { gap: 5px 7px; }
+.topbar { padding: 7px 12px; border-bottom: 1px solid var(--edge-soft); background: linear-gradient(180deg, var(--panel), var(--surface)); z-index: 5; }
+.toolbar, .connection-group, .connection-controls, .capture-controls, .toolbar-menus { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; }
+.toolbar { gap: 6px 10px; }
+.connection-group { gap: 5px; }
 .connection-controls { gap: 2px; max-width: 100%; padding: 1px 2px; border-radius: 7px; background: var(--bg); border: 1px solid var(--edge-soft); }
 .connection-controls :is(select, input, button) { max-width: 150px; min-height: 25px; background: transparent; border-color: transparent; }
 .connection-controls :is(select, input, button):hover { background: var(--raised); }
-.capture-controls { gap: 5px; padding-inline-start: 8px; border-inline-start: 1px solid var(--edge); }
+.capture-controls { gap: 5px; padding-inline: 4px; border-radius: 8px; background: var(--surface); }
 .toolbar-menus { margin-inline-start: auto; gap: 4px; }
 .toolbar-menus > button { background: transparent; }
 .toolbar-menus > button.is-active { color: var(--accent); background: var(--raised); border-color: var(--edge); }
@@ -83,7 +84,7 @@ summary::after { content: "⌄"; color: var(--muted); margin-left: 8px; }
 .sidebar { flex: 0 0 clamp(152px, 17vw, 235px); border-right: 1px solid var(--edge); }
 .inspector { flex: 0 0 clamp(164px, 20vw, 288px); border-left: 1px solid var(--edge); container-type: inline-size; }
 .inspector > .panel-heading { position: sticky; top: 0; z-index: 1; background: var(--surface); }
-.panel-heading, .subheading { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 10px 10px; border-bottom: 1px solid var(--edge-soft); font-weight: 700; }
+.panel-heading, .subheading { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 10px 12px; border-bottom: 1px solid var(--edge-soft); font-weight: 650; }
 .subheading { padding-block: 8px; font-size: .92em; }
 .pill { color: var(--accent); font: 10px/1.4 var(--vscode-editor-font-family, monospace); padding: 2px 5px; border: 1px solid var(--edge); border-radius: 4px; white-space: nowrap; }
 .palette { padding: 8px; display: grid; gap: 5px; grid-template-columns: 1fr 1fr; }
