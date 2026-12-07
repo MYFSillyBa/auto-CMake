@@ -6,11 +6,11 @@
 
 **STM32 Project Helper** is a local Windows VS Code extension for STM32CubeMX project conversion between Keil MDK5 (`.uvprojx`) and ARM GCC CMake, embedded toolchain setup, build/flash tasks, CMSIS-DAP/DAPLink and source-file management. Project conversion does not invoke STM32CubeMX.
 
-## VS Code 插件 v1.6.11
+## VS Code 插件 v1.6.12
 
-[下载 Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.11/stm32-project-helper-1.6.11-win32-x64.vsix) · [发布页](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.11) · [更新记录](CHANGELOG.md)
+[下载 Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.12/stm32-project-helper-1.6.12-win32-x64.vsix) · [发布页](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.12) · [更新记录](CHANGELOG.md)
 
-- **新版工作台**将编译、烧录、调试和进度集中显示。右上角可切换中英文，工具路径和高级探针设置可折叠。
+- **新版工作台**采用可折叠侧栏和固定工具栏。宽屏将运行结果和工程信息并排显示，顶部集中放置编译、烧录、调试和语言入口。
 - **实时变量查看**在左侧栏观察变量和指针成员，自动连接本机 OpenOCD Tcl 端口。工具栏默认 5 Hz，可选 2–1000 Hz 或「无上限」。
 - **实时波形**铺满 VS Code 编辑区，宽屏默认显示右侧通道值。顶部提供通道、终端、CSV 录制和清除数据入口，支持串口、TCP、UDP、XY 和 FFT。
 - **工程兼容性**支持等价构建路径和预设名称大小写匹配。单配置工程按 CMake 实际生成的配置识别固件。
@@ -180,13 +180,13 @@ English details and release scope: [VS Code extension guide](src/STM32ProjectHel
 
 本地扩展提供工程配置、添加源文件、加入文件、工程转换、工具管理和修改记录，直接操作当前工作区，无需启动桌面程序。扩展适用于本地 Windows x64、VS Code 1.95 及以上版本，自带经过裁剪的后台运行时，无需另装 .NET。
 
-- **插件安装包 v1.6.11**：[stm32-project-helper-1.6.11-win32-x64.vsix](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.11/stm32-project-helper-1.6.11-win32-x64.vsix)。安装包约 **10 MB**，自带后台运行时及 OpenOCD 脚本，无需另装 .NET。
-- **版本说明**：[VS Code 扩展 v1.6.11](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.11)。
+- **插件安装包 v1.6.12**：[stm32-project-helper-1.6.12-win32-x64.vsix](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.12/stm32-project-helper-1.6.12-win32-x64.vsix)。安装包约 **10 MB**，自带后台运行时及 OpenOCD 脚本，无需另装 .NET。
+- **版本说明**：[VS Code 扩展 v1.6.12](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.12)。
 - **完整操作指南**：[安装、更新、使用流程与常见问题](src/STM32ProjectHelper.VSCode/README.md)。
 
-**双语插件 v1.6.11** 的本地安装包位于 `artifacts/vsix/stm32-project-helper-1.6.11-win32-x64.vsix`。支持自定义配置、嵌套 STM32 工程及大文件列表。默认跟随 VS Code 显示语言。在工作台顶部的 **语言** 下拉框切换简体中文或英文，也可设置 `stm32ProjectHelper.language`。切换语言会保留配置与文件选择。新写入的任务使用当前语言，用户任务、路径、代码和原始编译输出保留原文。使用方法参见 [中文指南](src/STM32ProjectHelper.VSCode/README.md) / [English guide](src/STM32ProjectHelper.VSCode/README.en.md)。
+**双语插件 v1.6.12** 的本地安装包位于 `artifacts/vsix/stm32-project-helper-1.6.12-win32-x64.vsix`。支持自定义配置、嵌套 STM32 工程及大文件列表。默认跟随 VS Code 显示语言。在工作台顶部的 **语言** 下拉框切换简体中文或英文，也可设置 `stm32ProjectHelper.language`。切换语言会保留配置与文件选择。新写入的任务使用当前语言，用户任务、路径、代码和原始编译输出保留原文。使用方法参见 [中文指南](src/STM32ProjectHelper.VSCode/README.md) / [English guide](src/STM32ProjectHelper.VSCode/README.en.md)。
 
-1. 下载 VSIX，按 `Ctrl+Shift+X` 打开 VS Code 扩展面板，在右上角的 `…` 菜单选择“从 VSIX 安装…”，选择下载的 `stm32-project-helper-1.6.11-win32-x64.vsix`；从源码打包的文件位于 `artifacts/vsix`。
+1. 下载 VSIX，按 `Ctrl+Shift+X` 打开 VS Code 扩展面板，在右上角的 `…` 菜单选择“从 VSIX 安装…”，选择下载的 `stm32-project-helper-1.6.12-win32-x64.vsix`；从源码打包的文件位于 `artifacts/vsix`。
 2. 打开并信任包含 `CMakeLists.txt`、`.ioc` 或 `.uvprojx` 的工程文件夹，工作台自动打开；也可点击活动栏的芯片图标，或执行“STM32 工程助手：打开”。
 3. 工作台的“开始配置”进入四步向导。也可以在“工程管理 → 构建与烧录设置”调整配置、预览差异或直接写入 VS Code 任务。编译、烧录和调试按钮位于工作台首页。软件检查运行编译与脚本解析。
 

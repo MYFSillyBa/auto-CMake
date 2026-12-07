@@ -1,5 +1,17 @@
 # 更新记录
 
+## VS Code v1.6.12 · 2026-12-07
+
+- 工作台采用可折叠侧栏和固定工具栏。编译 **F8**、烧录 **F7**、调试 **F6**、语言切换和重新检测均可从顶部操作。
+- 宽屏将运行结果和工程信息并排显示。窄屏将工程信息排在结果下方，侧栏可从「导航」打开。
+- 界面改用石墨灰、雾白和雾蓝。实时波形顶部按连接、采集和视图分组，保留右侧通道、CSV 录制与清除数据。实时变量侧栏精简连接区和表格边框。
+
+下载 Windows x64 VSIX。在 VS Code 中按 `F1`，执行「扩展：从 VSIX 安装」，选择文件后重新加载窗口。
+
+**English** · The workbench now has a collapsible sidebar and a fixed toolbar for Build, Flash, Debug, and language selection. Run results and project details appear side by side when space permits. Live Signals groups connection, capture, and view controls. Live Variables uses a more compact sidebar layout.
+
+[与上一公开版本对比](https://github.com/MYFSillyBa/auto-CMake/compare/vscode-v1.6.11...vscode-v1.6.12)
+
 ## VS Code v1.6.11 · 2026-12-06
 
 ### 工作台与实时视图
