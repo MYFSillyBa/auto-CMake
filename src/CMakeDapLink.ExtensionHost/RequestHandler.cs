@@ -4,7 +4,8 @@ using CMakeDapLink.Core;
 
 namespace CMakeDapLink.ExtensionHost;
 
-internal sealed partial class RequestHandler(string root, JsonSerializerOptions json, Action<int, string, string?> progress, Func<string, string> display, Action<string>? log = null)
+internal sealed partial class RequestHandler(string root, JsonSerializerOptions json, Action<int, string, string?> progress, Func<string, string> display,
+    Action<string>? log = null, Action<object>? reportToolCheck = null)
 {
     public static string[] Commands { get; } = ["capabilities", "inspect", "previewTasks", "applyChanges", "verify", "build", "flash", "memory", "scanSources", "previewSources", "previewImport", "importFiles", "inspectConversion", "previewConversion", "previewFreeRtosRepair", "applyFreeRtosRepair", "history", "previewRestore", "restore", "tools", "selectTool", "repair", "importTool", "activateTool", "previewClangd", "previewDebug", "prepareCompileDatabase", "probeCheck", "rtos", "analyzeFirmware", "hardFault"];
     private static string? Text(JsonElement payload, string key) => payload.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
@@ -22,6 +23,8 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
     {
         if (!Commands.Contains(command, StringComparer.Ordinal)) throw new ArgumentException("不支持的命令：" + command);
         if (command == "flash" && !Flag(payload, "explicitFlash")) throw new ArgumentException("烧录需要明确确认，请使用烧录操作并确认目标与固件。");
+        toolSession = payload.TryGetProperty("toolSession", out var session) && session.ValueKind == JsonValueKind.Object
+            ? session.Deserialize<ToolSession>(json) : null;
         using var lease = command is "applyChanges" or "applyFreeRtosRepair" or "verify" or "build" or "flash" or "importFiles" or "restore" or "inspectConversion" or "repair" or "importTool" or "activateTool" or "prepareCompileDatabase" or "probeCheck" or "rtos"
             ? WorkspaceSafety.WriteLease(root) : null;
         cancellation.ThrowIfCancellationRequested();
@@ -125,16 +128,20 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
 
     private static string ToolPrefix(ToolPaths tools) => string.Join(Path.PathSeparator, new[] { tools.CMake, tools.Ninja, tools.Compiler, tools.OpenOcd }.Where(x => x != null).Select(x => Path.GetDirectoryName(x!)).Distinct(StringComparer.OrdinalIgnoreCase));
 
-    private async Task<SetupOptions> OptionsAsync(JsonElement payload, CancellationToken cancellation, bool requireTarget = false, bool useFirmware = false)
+    private static readonly string[] BuildToolKeys = ["CMake", "Ninja", "Compiler"];
+
+    private async Task<SetupOptions> OptionsAsync(JsonElement payload, CancellationToken cancellation, bool requireTarget = false,
+        bool useFirmware = false, bool checkOpenOcd = false, string[]? requiredTools = null)
     {
         var project = Project(payload);
         if (!project.IsCMakeProject) throw new ArgumentException("当前工程没有根目录 CMakeLists.txt。");
-        var discovery = await DiscoverToolsAsync(payload, cancellation);
+        requiredTools ??= BuildToolKeys;
+        var discovery = await OperationToolsAsync(payload, requiredTools, requireTarget || checkOpenOcd, cancellation);
         var tools = discovery.Selected;
-        var pending = PendingTools(discovery).Where(item => requireTarget || item.Key != "OpenOcd").ToArray();
+        var pending = PendingTools(discovery).Where(item => requiredTools.Contains(item.Key) || requireTarget && item.Key == "OpenOcd").ToArray();
         if (pending.Length != 0) throw new ArgumentException(string.Join("；", pending.Select(item => item.Title)) + "。请先在工程配置或工具管理中选择版本，再重新预览。");
-        foreach (var key in new[] { "CMake", "Ninja", "Compiler" })
-            if (!File.Exists(ToolVersionManager.GetPath(tools, key))) throw new FileNotFoundException("请先补齐 " + ToolVersionManager.DisplayName(key) + "，再配置工程。");
+        foreach (var key in requiredTools)
+            if (!HasOperationTool(ToolVersionManager.GetPath(tools, key))) throw new FileNotFoundException("请先补齐 " + ToolVersionManager.DisplayName(key) + "，再配置工程。");
         var target = Text(payload, "targetScript") ?? project.TargetScript ?? "";
         if (target.Length != 0)
         {
@@ -147,7 +154,8 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
             if (target.Length != 0) target = OpenOcdScripts.AvailableTarget(tools.Scripts, target);
         }
         if (requireTarget && target.Length == 0) throw new ArgumentException("请确认芯片并选择匹配的 OpenOCD Target。");
-        if (requireTarget && !File.Exists(tools.OpenOcd)) throw new FileNotFoundException("请先补齐 OpenOCD 工具，再预览任务。");
+        if (requireTarget && !HasOperationTool(tools.OpenOcd)) throw new FileNotFoundException("请先补齐 OpenOCD 工具，再预览任务。");
+        if (!checkOpenOcd || requireTarget || HasOperationTool(tools.OpenOcd)) ReportToolsChecked();
         if (Text(payload, "configurePreset") is { Length: > 0 } selectedPreset && project.ConfigurePreset == null)
             throw new ArgumentException($"所选配置预设不可用：{selectedPreset}。请重新选择可见预设。");
         var buildDirectory = Path.TrimEndingDirectorySeparator(WorkspaceSafety.Child(root,
@@ -175,7 +183,7 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
         var speed = 1000;
         if (payload.TryGetProperty("adapterSpeed", out var speedValue) && (speedValue.ValueKind != JsonValueKind.Number || !speedValue.TryGetInt32(out speed)))
             throw new ArgumentException("探针速度必须为 1–50000 kHz。");
-        var options = new SetupOptions(root, tools.CMake!, tools.Ninja!, tools.Compiler!, tools.OpenOcd ?? "", tools.Scripts!, target, project.ConfigurePreset,
+        var options = new SetupOptions(root, tools.CMake ?? "", tools.Ninja ?? "", tools.Compiler ?? "", tools.OpenOcd ?? "", tools.Scripts ?? "", target, project.ConfigurePreset,
             buildPreset, buildDirectory, project.ToolchainFile, firmware) { BuildConfiguration = configuration, TaskLanguage = Text(payload, "language") == "en" ? "en" : "zh-CN",
             ProbeType = Text(payload, "probeType") ?? "cmsis-dap", AdapterSpeed = speed, ResetMode = Text(payload, "resetMode") ?? "default" };
         OpenOcdProbe.Validate(options);
@@ -188,7 +196,7 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
         var options = await OptionsAsync(payload, cancellation, !buildOnly, !buildOnly);
         if (!buildOnly)
         {
-            var absent = OpenOcdScripts.MissingFiles(options.Scripts, options.TargetScript, OpenOcdProbe.Resolve(options).InterfaceScript);
+            var absent = CheckOperationScripts(options, OpenOcdProbe.Resolve(options));
             if (absent.Count != 0) throw new InvalidDataException("内置脚本缺少：" + string.Join("、", absent));
         }
         var changes = TaskPreview.Create(options, BuildPlan(options), buildOnly);
@@ -211,7 +219,8 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
     {
         var flashing = operation == "flash";
         var requireFirmware = Flag(payload, "ensureFirmware");
-        var options = await OptionsAsync(payload, cancellation, flashing, flashing || requireFirmware);
+        var checkOpenOcd = operation == "verify" && Flag(payload, "checkOpenOcd", true);
+        var options = await OptionsAsync(payload, cancellation, flashing, flashing || requireFirmware, checkOpenOcd);
         var plan = BuildPlan(options);
         var output = new List<string>(); var problems = new List<BuildProblem>(); var externalProblems = new HashSet<BuildProblem>(); bool openOcdChecked = false, flashed = false;
         async Task<bool> Run(ToolCommand command, string stage, TimeSpan limit, bool openOcd = false)
@@ -263,14 +272,14 @@ internal sealed partial class RequestHandler(string root, JsonSerializerOptions 
             catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
             { success = false; problems.Add(new("固件识别", "错误", ex.Message, null, null, null, "重新配置并核对当前构建目标。")); }
         }
-        if (success && (flashing || operation == "verify" && Flag(payload, "checkOpenOcd", true)))
+        if (success && (flashing || checkOpenOcd))
         {
             progress(85, flashing ? "准备烧录固件" : "软件检查 OpenOCD 脚本", flashing ? options.FirmwareElfPath : "未连接硬件。");
             try
             {
-                if (!File.Exists(options.OpenOcd)) throw new FileNotFoundException("OpenOCD 工具未找到。");
+                if (!HasOperationTool(options.OpenOcd)) throw new FileNotFoundException("OpenOCD 工具未找到。");
                 var probe = OpenOcdProbe.Resolve(options);
-                var absent = OpenOcdScripts.MissingFiles(options.Scripts, options.TargetScript, probe.InterfaceScript);
+                var absent = CheckOperationScripts(options, probe);
                 if (absent.Count != 0) throw new InvalidDataException("脚本或依赖缺少：" + string.Join("、", absent));
                 string? selected = null;
                 if (flashing)

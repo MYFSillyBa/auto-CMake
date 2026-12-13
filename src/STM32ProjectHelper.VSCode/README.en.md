@@ -4,11 +4,11 @@
 
 STM32 Project Helper provides toolchain detection, CMake build and DAPLink flash task configuration, source management, STM32CubeMX MDK-ARM/CMake conversion, and change restoration inside VS Code. It operates on the current local workspace and does not upload projects.
 
-## VS Code v1.6.13
+## VS Code v1.6.14
 
-[Download the Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.13/stm32-project-helper-1.6.13-win32-x64.vsix) · [Release notes](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.13)
+[Download the Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.14/stm32-project-helper-1.6.14-win32-x64.vsix) · [Release notes](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.14)
 
-The workbench has top navigation and a dedicated run summary. Project settings separate build and probe options. Live Signals groups connection, capture, and chart controls. LiveWatch retains the four-column table.
+The workbench checks the local toolchain and bundled OpenOCD scripts on startup. Build, Flash, Debug, and other operations check their own dependencies on first use and reuse the results in the same VS Code session. Tool or script changes invalidate the cached checks. Use the workbench refresh button to run the checks again.
 
 **The desktop EXE is no longer maintained.** Future updates ship as VSIX. Desktop [v1.7.1](https://github.com/MYFSillyBa/auto-CMake/releases/tag/v1.7.1) remains available as an archived release.
 
@@ -138,11 +138,11 @@ Packaging and Chinese/English UI viewing were completed before delivery. Functio
 | .NET | Included in the VSIX; no separate runtime installation |
 | Build tools | CMake, Ninja and ARM GCC; OpenOCD for script checks and flash tasks |
 
-Download the [v1.6.13 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.13/stm32-project-helper-1.6.13-win32-x64.vsix) (about 10 MB) from the [release page](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.13). The local build output is `artifacts/vsix/stm32-project-helper-1.6.13-win32-x64.vsix`. The package includes a trimmed, self-contained backend and the complete bundled OpenOCD scripts.
+Download the [v1.6.14 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.14/stm32-project-helper-1.6.14-win32-x64.vsix) (about 10 MB) from the [release page](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.14). The local build output is `artifacts/vsix/stm32-project-helper-1.6.14-win32-x64.vsix`. The package includes a trimmed, self-contained backend and the complete bundled OpenOCD scripts.
 
 ## Installation and updating
 
-1. Download `stm32-project-helper-1.6.13-win32-x64.vsix`.
+1. Download `stm32-project-helper-1.6.14-win32-x64.vsix`.
 2. Press `Ctrl+Shift+X` in VS Code to open Extensions.
 3. Open the Extensions panel's `…` menu and select **Install from VSIX…**.
 4. Select the downloaded file and reload the window. If no prompt appears, run **Developer: Reload Window** from the Command Palette or restart VS Code.

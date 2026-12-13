@@ -7,7 +7,7 @@ internal sealed partial class RequestHandler
 {
     private async Task<object> PreviewClangdAsync(JsonElement payload, CancellationToken cancellation)
     {
-        var options = await OptionsAsync(payload, cancellation);
+        var options = await OptionsAsync(payload, cancellation, requiredTools: ["Compiler"]);
         if (Text(payload, "compilationDatabaseDirectory") is { Length: > 0 } databaseDirectory)
             options = options with { BuildDirectory = WorkspaceSafety.Child(root, databaseDirectory, allowRoot: true) };
         foreach (var path in new[] { ".clangd", ".vscode/settings.json" }) WorkspaceSafety.Child(root, path);
@@ -25,11 +25,13 @@ internal sealed partial class RequestHandler
 
     private async Task<object> PreviewDebugAsync(JsonElement payload, CancellationToken cancellation)
     {
-        var options = await OptionsAsync(payload, cancellation, requireTarget: true, useFirmware: true);
-        options = options with { FirmwareElfPath = DevelopmentElf(options), DebugMode = Text(payload, "debugMode") ?? "launch" };
+        var mode = Text(payload, "debugMode") ?? "launch";
+        var requiredTools = mode == "launch" ? BuildToolKeys : Text(payload, "gdbPath") == null ? ["Compiler"] : Array.Empty<string>();
+        var options = await OptionsAsync(payload, cancellation, requireTarget: true, useFirmware: true, requiredTools: requiredTools);
+        options = options with { FirmwareElfPath = DevelopmentElf(options), DebugMode = mode };
         var gdb = DevelopmentGdb(options.Compiler, Text(payload, "gdbPath"));
         var launch = WorkspaceSafety.Child(root, ".vscode/launch.json");
-        var changes = DevelopmentConfiguration.PreviewDebugNamed(options, gdb, Text(payload, "debugName"));
+        var changes = DevelopmentConfiguration.PreviewDebugNamed(options, gdb, Text(payload, "debugName"), CheckOperationScripts);
         WorkspaceSafety.Changes(root, changes);
         var bytes = changes.FirstOrDefault(x => x.Path.Equals(launch, StringComparison.OrdinalIgnoreCase))?.After ?? File.ReadAllBytes(launch);
         return new
@@ -47,16 +49,16 @@ internal sealed partial class RequestHandler
     private async Task<object> ProbeCheckAsync(JsonElement payload, CancellationToken cancellation)
     {
         if (!Flag(payload, "explicitHardware")) throw new ArgumentException("硬件检查需要明确确认，可能暂停或复位目标。");
-        var options = await OptionsAsync(payload, cancellation, requireTarget: true);
+        var options = await OptionsAsync(payload, cancellation, requireTarget: true, requiredTools: []);
         OpenOcdProbe probe;
         try { probe = OpenOcdProbe.Resolve(options); }
         catch (Exception error) when (error is FileNotFoundException or InvalidDataException)
         { return new { scriptFound = false, probeFound = false, chipConnected = false, output = error.Message, notes = new[] { "OpenOCD 脚本或依赖缺失，未连接硬件。" } }; }
-        var missing = OpenOcdScripts.MissingFiles(options.Scripts, options.TargetScript, probe.InterfaceScript);
+        var missing = CheckOperationScripts(options, probe);
         if (missing.Count > 0) return new { scriptFound = false, probeFound = false, chipConnected = false, output = string.Join(Environment.NewLine, missing), notes = new[] { "OpenOCD 脚本或依赖缺失，未连接硬件。" } };
         var notes = new List<string> { DevelopmentHardware.ProbeWarning };
         progress(25, "连接探针与芯片", options.TargetScript);
-        var run = await DevelopmentProcess.RunAsync(new(options.OpenOcd, DevelopmentHardware.ProbeArguments(options), root, ToolPrefix(new(options.CMake, options.Ninja, options.Compiler, options.OpenOcd, options.Scripts))), TimeSpan.FromSeconds(15), cancellation);
+        var run = await DevelopmentProcess.RunAsync(new(options.OpenOcd, DevelopmentHardware.ProbeArguments(options), root, Path.GetDirectoryName(options.OpenOcd)!), TimeSpan.FromSeconds(15), cancellation);
         var evidence = DevelopmentHardware.ParseProbeCheck(run.Output, run.ExitCode);
         if (run.TimedOut) notes.Add("硬件检查超时，诊断进程已结束；请确认目标当前状态。");
         else if (!evidence.ProbeFound) notes.Add("日志没有确认探针已打开；请检查 USB、驱动、探针类型及是否被占用。");
@@ -73,7 +75,7 @@ internal sealed partial class RequestHandler
         var endpoint = DevelopmentHardware.LocalEndpoint(Text(payload, "gdbHost"), port);
         var mode = Text(payload, "gdbTargetMode") ?? "remote";
         if (mode is not ("remote" or "extended-remote")) throw new ArgumentException("GDB 连接模式必须是 remote 或 extended-remote。");
-        var options = await OptionsAsync(payload, cancellation, useFirmware: true);
+        var options = await OptionsAsync(payload, cancellation, useFirmware: true, requiredTools: Text(payload, "gdbPath") == null ? ["Compiler"] : []);
         var elf = DevelopmentElf(options);
         var gdb = DevelopmentGdb(options.Compiler, Text(payload, "gdbPath"));
         progress(25, "读取 RTOS 任务", endpoint);

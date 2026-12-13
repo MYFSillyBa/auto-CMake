@@ -11,13 +11,21 @@ public static class BundledOpenOcdScripts
     private const int MaximumEntries = 4096;
     private const long MaximumBytes = 32 * 1024 * 1024;
 
-    public static async Task<string> GetDirectoryAsync(CancellationToken cancellation = default)
+    public static async Task<string> GetDirectoryAsync(CancellationToken cancellation = default, string? watchedDirectory = null)
     {
         cancellation.ThrowIfCancellationRequested();
         using var resource = typeof(BundledOpenOcdScripts).Assembly.GetManifestResourceStream(Resource)
             ?? throw new InvalidDataException("程序缺少内置 OpenOCD 脚本资源，请重新安装完整程序。");
         if (resource.Length > 8 * 1024 * 1024) throw new InvalidDataException("内置脚本压缩包超出限制。");
         var contentHash = Convert.ToHexString(await SHA256.HashDataAsync(resource, cancellation)).ToLowerInvariant();
+        var cache = Path.Combine(ManagedTools.UserDataRoot, "OpenOcdScripts");
+        var root = Path.Combine(cache, contentHash);
+        var scripts = Path.Combine(root, "scripts");
+        if (scripts.Equals(watchedDirectory, StringComparison.OrdinalIgnoreCase) && Directory.Exists(scripts))
+        {
+            ToolVersionManager.EnsureOrdinaryPath(scripts);
+            return scripts;
+        }
         resource.Position = 0;
         using var archive = new ZipArchive(resource, ZipArchiveMode.Read);
         if (archive.Entries.Count > MaximumEntries) throw new InvalidDataException("内置脚本文件数量超出限制。");
@@ -47,9 +55,7 @@ public static class BundledOpenOcdScripts
             if (entry.FullName != "bundle-manifest.json" && (!expected.TryGetValue(entry.FullName, out var item) || item.Length != entry.Length))
                 throw new InvalidDataException("内置脚本文件与清单不一致。");
         }
-        var cache = Path.Combine(ManagedTools.UserDataRoot, "OpenOcdScripts");
         ToolVersionManager.EnsureOrdinaryPath(cache); Directory.CreateDirectory(cache);
-        var root = Path.Combine(cache, contentHash);
         var lease = Path.Combine(cache, contentHash + ".lock");
         await using var operation = await AcquireLockAsync(lease, cancellation);
         ToolVersionManager.EnsureOrdinaryPath(root); Directory.CreateDirectory(root);
@@ -101,7 +107,7 @@ public static class BundledOpenOcdScripts
         }
         var allowed = expected.Keys.Append("bundle-manifest.json").ToHashSet(StringComparer.OrdinalIgnoreCase);
         RemoveExtraFiles(root, allowed, cancellation, checkedDirectories);
-        return Path.Combine(root, "scripts");
+        return scripts;
     }
 
     private static void ValidateRelativePath(string relative)

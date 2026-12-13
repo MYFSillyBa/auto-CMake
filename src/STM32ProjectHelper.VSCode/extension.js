@@ -124,7 +124,7 @@ class Workbench {
       if (candidate) this.setFolder(this.projectFolder(folder, candidate.root));
       else if (folder.uri.toString() !== (this.folder?.workspaceFolder || this.folder)?.uri.toString()) this.setFolder(folder);
       else return;
-      if (this.panel) void this.operation('refresh');
+      if (this.panel && !this.state.inspection) void this.operation('refresh');
     }));
     context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => {
       this.projectCandidates.clear();
@@ -378,7 +378,10 @@ class Workbench {
     } else this.panel.reveal();
     this.render();
     this.signals?.updateVisibility();
-    if (page === 'preferences' || page === 'signals') return;
+    if (page === 'preferences' || page === 'signals') {
+      if (this.folder && !this.state.inspection && vscode.workspace.isTrusted) void this.operation('refresh');
+      return;
+    }
     if (page === 'intelligence') {
       if (this.folder && !this.state.inspection && vscode.workspace.isTrusted) void this.operation('refresh');
       return;
@@ -386,7 +389,7 @@ class Workbench {
     if (!this.folder) return;
     if (!this.state.inspection) await this.operation('refresh');
     else if (page === 'history') await this.operation('history');
-    else if (page === 'tools') await this.operation('tools');
+    else if (page === 'tools' && !this.state.toolInventory) await this.operation('tools');
   }
   signalDock() {
     if (!vscode.workspace.isTrusted || process.platform !== 'win32' || process.arch !== 'x64' || vscode.env.remoteName)
@@ -558,6 +561,7 @@ class Workbench {
     if (saved && REVIEWED_WRITES.has(command)) throw new Error(this.t('文件在确认期间被编辑并保存。请重新生成当前改动后再确认写入。'));
     this.assertSession(epoch);
     if (reviewedPreview) this.assertPreview(reviewedPreview);
+    if (this.bridge.needsToolInspection(command, this.folder.uri.fsPath, payload)) await this.inspect(epoch, progress);
     const fingerprint = JSON.stringify(this.tools());
     const preferredTools = payload?.tools || payload?.commonOptions?.tools;
     if (preferredTools && JSON.stringify(preferredTools) !== fingerprint) throw new Error(this.t('准备操作时工具路径发生变化，请重新检测后再执行。'));

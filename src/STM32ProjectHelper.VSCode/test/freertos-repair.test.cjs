@@ -216,7 +216,7 @@ test('controller sends atomic repair apply without a token and ignores save-time
   let cancelled = 0, receivedToken = 'not called';
   workbench.cancelSource = { token: { isCancellationRequested: false }, cancel() { cancelled++; this.token.isCancellationRequested = true; } };
   workbench.saveDirtyDocuments = async () => false; workbench.diskNotice = () => {}; workbench.translations = {};
-  workbench.bridge = { request: async (command, root, payload, token) => { receivedToken = token; workbench.cancelOperation(); assert.match(state.status, /正在保存/); return { changedFiles: 2 }; } };
+  workbench.bridge = { needsToolInspection: () => false, request: async (command, root, payload, token) => { receivedToken = token; workbench.cancelOperation(); assert.match(state.status, /正在保存/); return { changedFiles: 2 }; } };
   const result = await Object.getPrototypeOf(workbench).call.call(workbench, 'applyFreeRtosRepair', { plan: {} }, 1);
   assert.equal(receivedToken, undefined);
   assert.equal(cancelled, 0);

@@ -6,6 +6,51 @@ namespace CMakeDapLink.ExtensionHost;
 internal sealed partial class RequestHandler
 {
     private sealed record PendingTool(string Key, string Title, string Instructions, IReadOnlyList<ToolCandidate> Candidates);
+    private sealed record ScriptCheck(string Target, string InterfaceScript);
+    private sealed record ToolSession(ToolPaths Tools, ToolCandidate[] Pending, bool WatchScripts, bool CheckedTools, ScriptCheck? CheckedScripts);
+    private ToolSession? toolSession;
+    private string? watchedScripts;
+
+    private async Task<ToolDiscoveryResult> OperationToolsAsync(JsonElement payload, string[] requiredTools, bool needsScripts, CancellationToken cancellation)
+    {
+        if (toolSession is not { Tools: { } tools, Pending: { } pending } session)
+            return await DiscoverToolsAsync(payload, cancellation);
+
+        if (!session.CheckedTools) progress(5, "检查本次操作所需工具", null);
+        if (needsScripts)
+        {
+            var scripts = await BundledOpenOcdScripts.GetDirectoryAsync(cancellation, session.WatchScripts ? tools.Scripts : null);
+            if (session.WatchScripts && scripts.Equals(tools.Scripts, StringComparison.OrdinalIgnoreCase)) watchedScripts = scripts;
+            tools = tools with { Scripts = scripts };
+        }
+        else tools = tools with { OpenOcd = null, Scripts = null };
+        tools = tools with
+        {
+            CMake = requiredTools.Contains("CMake") ? tools.CMake : null,
+            Ninja = requiredTools.Contains("Ninja") ? tools.Ninja : null,
+            Compiler = requiredTools.Contains("Compiler") ? tools.Compiler : null
+        };
+        WorkspaceSafety.Tools(tools);
+        return new(tools, pending);
+    }
+
+    private bool HasOperationTool(string? executable) =>
+        !string.IsNullOrEmpty(executable) && (toolSession?.CheckedTools == true || File.Exists(executable));
+
+    private void ReportToolsChecked()
+    {
+        if (toolSession is { CheckedTools: false }) reportToolCheck?.Invoke(new { tools = true });
+    }
+
+    private IReadOnlyList<string> CheckOperationScripts(SetupOptions options, OpenOcdProbe probe)
+    {
+        var checkedScripts = new ScriptCheck(options.TargetScript, probe.InterfaceScript);
+        if (watchedScripts != null && watchedScripts == options.Scripts && toolSession?.CheckedScripts == checkedScripts)
+            return [];
+        var missing = OpenOcdScripts.MissingFiles(options.Scripts, options.TargetScript, probe.InterfaceScript);
+        if (missing.Count == 0 && watchedScripts != null) reportToolCheck?.Invoke(checkedScripts);
+        return missing;
+    }
 
     private async Task<ToolDiscoveryResult> DiscoverToolsAsync(JsonElement payload, CancellationToken cancellation, bool enumerateAll = false)
     {

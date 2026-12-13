@@ -40,12 +40,13 @@ public static class DevelopmentConfiguration
 
     public static IReadOnlyList<FileChange> PreviewDebug(SetupOptions options, string gdbPath) => PreviewDebugNamed(options, gdbPath, null);
 
-    public static IReadOnlyList<FileChange> PreviewDebugNamed(SetupOptions options, string gdbPath, string? selectedName)
+    public static IReadOnlyList<FileChange> PreviewDebugNamed(SetupOptions options, string gdbPath, string? selectedName,
+        Func<SetupOptions, OpenOcdProbe, IReadOnlyList<string>>? checkScripts = null)
     {
         if (options.DebugMode is not ("launch" or "attach")) throw new ArgumentException("调试模式必须为 launch 或 attach。");
         if (selectedName != null && (string.IsNullOrWhiteSpace(selectedName) || selectedName.Length > 100 || selectedName.Any(char.IsControl))) throw new ArgumentException("调试配置名称必须为 1–100 个字符，不能包含控制字符。");
         var probe = OpenOcdProbe.Resolve(options);
-        var missing = OpenOcdScripts.MissingFiles(options.Scripts, options.TargetScript, probe.InterfaceScript);
+        var missing = checkScripts == null ? OpenOcdScripts.MissingFiles(options.Scripts, options.TargetScript, probe.InterfaceScript) : checkScripts(options, probe);
         if (missing.Count > 0) throw new InvalidDataException("调试脚本或依赖缺少：" + string.Join("、", missing));
         if (options.FirmwareElfPath == null || !File.Exists(options.FirmwareElfPath)) throw new FileNotFoundException("请选择当前构建配置的 ELF 固件。");
         if (!Path.IsPathFullyQualified(gdbPath) || !File.Exists(gdbPath)) throw new FileNotFoundException("请选择 arm-none-eabi-gdb 的完整路径。", gdbPath);

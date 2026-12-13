@@ -59,7 +59,8 @@ try
         Emit(new { id, type = "progress", data = new { percent, stage, message } }), localization.Display,
         payload.TryGetProperty("streamOutput", out var streamOutput) && streamOutput.ValueKind == JsonValueKind.True
             ? text => Emit(new { id, type = "output", data = text })
-            : null);
+            : null,
+        data => Emit(new { id, type = "toolCheck", data }));
     var result = await handler.ExecuteAsync(command, payload, cancellation.Token);
     operationCompleted.Cancel();
     Emit(new { id, type = "result", data = result });

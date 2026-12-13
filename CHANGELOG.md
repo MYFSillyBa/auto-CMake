@@ -1,5 +1,16 @@
 # 更新记录
 
+## VS Code v1.6.14 · 2026-12-13
+
+- 打开工作台时检测本机工具链和内置 OpenOCD 脚本。编译、烧录、调试等功能首次运行时检查各自所需的工具和脚本依赖。
+- 同一 VS Code 会话中复用已通过的检查结果，减少重复扫描工具安装目录和校验脚本文件。工具或脚本发生变化时重新检测，也可在工作台手动点击「重新检测」。
+
+下载 Windows x64 VSIX。在 VS Code 中按 `F1`，执行「扩展：从 VSIX 安装」，选择文件后重新加载窗口。
+
+**English** · The workbench checks the local toolchain and bundled OpenOCD scripts on startup. Each operation checks its own dependencies on first use and reuses the results in the same VS Code session. Tool or script changes invalidate the cached checks. You can also refresh them from the workbench.
+
+[与上一版本对比](https://github.com/MYFSillyBa/auto-CMake/compare/vscode-v1.6.13...vscode-v1.6.14)
+
 ## VS Code v1.6.13 · 2026-12-07
 
 - 重做工作台导航和运行区。顶部按功能分类，保留编译 **F8**、烧录 **F7**、调试 **F6** 和语言入口。运行区显示实时进度、首条失败原因或固件，宽屏可拖动调整工程信息栏。

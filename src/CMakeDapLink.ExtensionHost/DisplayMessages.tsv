@@ -16,6 +16,7 @@ OpenOCD 脚本	OpenOCD scripts
 准备所选编译工具	Preparing selected build tools
 解析 CMake 构建目标	Reading CMake build targets
 检测本地工具安装	Detecting local tool installations
+检查本次操作所需工具	Checking tools required for this operation
 加入文件	Adding files
 待选择	Selection required
 未安装	Not installed
