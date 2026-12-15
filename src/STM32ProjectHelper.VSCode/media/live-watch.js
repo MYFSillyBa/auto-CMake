@@ -24,6 +24,12 @@
       pointerOffline: '指针成员需要连接目标芯片后才能求值。',
       pointerInvalid: '指针指向可访问 RAM 之外。请核对固件和指针初始化状态。',
       pointerUnreadable: '无法读取指针或解析其基址和类型。',
+      waitingForFrame: '等待程序暂停',
+      readingFrame: '正在读取当前栈帧',
+      outOfScope: '当前栈帧中找不到该变量',
+      optimizedOut: '局部变量已被编译器优化掉',
+      unavailableLocal: '当前栈帧无法读取该局部变量',
+      frameReadFailed: '读取当前栈帧失败',
     },
     en: {
       name: 'Name', value: 'Value', address: 'Address', type: 'Type', connected: 'Connected', connecting: 'Connecting',
@@ -43,6 +49,12 @@
   const menu = $('menu'), table = $('rows');
   function errorText(error) {
     if (!error || language === 'en') return error || '';
+    if (error === 'Waiting for a paused debug frame') return t.waitingForFrame;
+    if (error === 'Reading from the current debug frame') return t.readingFrame;
+    if (error === 'Variable is out of scope in the current frame') return t.outOfScope;
+    if (error === 'Local variable was optimized out') return t.optimizedOut;
+    if (error === 'Local variable is unavailable in the current frame') return t.unavailableLocal;
+    if (error === 'Unable to read from the current debug frame') return t.frameReadFailed;
     if (/multiple OpenOCD Tcl servers/i.test(error)) return t.choose;
     if (/multiple ELF firmware/i.test(error)) return t.manyElf;
     if (/(?:No|Selected) ELF firmware|No ELF file/i.test(error)) return t.missingElf;
@@ -93,9 +105,10 @@
   }
   function showMenu(row, x, y) {
     menu.replaceChildren();
-    const entries = formats.map(value => [t[value], () => send('format', { id: row.data.id, value })]);
+    const entries = row.data.frameLocal ? [] : formats.map(value => [t[value], () => send('format', { id: row.data.id, value })]);
     if (canWrite(row)) entries.push([t.edit, () => edit(row)]);
     if (!row.data.depth) entries.push([t.remove, () => send('remove', { id: row.data.id })]);
+    if (!entries.length) { menu.hidden = true; return; }
     for (const [label, run] of entries) {
       const button = document.createElement('button');
       button.textContent = label;

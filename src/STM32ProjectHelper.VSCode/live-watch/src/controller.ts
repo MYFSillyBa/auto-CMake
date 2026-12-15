@@ -57,6 +57,17 @@ export class LiveWatchController implements vscode.WebviewViewProvider, vscode.D
             vscode.window.registerWebviewViewProvider(viewId, this),
             vscode.debug.onDidStartDebugSession(session => this.debugChanged(session)),
             vscode.debug.onDidChangeActiveDebugSession(session => this.debugChanged(session)),
+            vscode.debug.onDidChangeActiveStackItem(item => this.debugFrameChanged(item)),
+            vscode.debug.registerDebugAdapterTrackerFactory('cortex-debug', {
+                createDebugAdapterTracker: session => ({
+                    onDidSendMessage: message => {
+                        if (session.id === this.activeSession?.id && message.type === 'event' &&
+                            (message.event === 'continued' || message.event === 'terminated' || message.event === 'exited')) {
+                            this.service.setDebugFrame();
+                        }
+                    },
+                }),
+            }),
             vscode.debug.onDidTerminateDebugSession(session => {
                 this.sessions.delete(session.id);
                 if (session.id === this.activeSession?.id) this.debugChanged(undefined);
@@ -187,7 +198,8 @@ export class LiveWatchController implements vscode.WebviewViewProvider, vscode.D
             if (!existing || existing.value !== row.value || existing.address !== row.address ||
                 existing.expanded !== row.expanded || existing.typeName !== row.typeName ||
                 existing.displayFormat !== row.displayFormat || existing.hasChildren !== row.hasChildren ||
-                existing.name !== row.name || existing.depth !== row.depth || existing.error !== row.error) changed.push(row);
+                existing.name !== row.name || existing.depth !== row.depth || existing.error !== row.error ||
+                existing.frameLocal !== row.frameLocal) changed.push(row);
         }
         const order = !previous || ids.length !== previous.ids.length || ids.some((id, index) => id !== previous.ids[index]) ? ids : undefined;
         this.last = { rows: current, ids };
@@ -279,11 +291,19 @@ export class LiveWatchController implements vscode.WebviewViewProvider, vscode.D
         this.optionsRevision++;
         this.disconnected = false;
         this.service.setAutoConnect(true);
+        this.debugFrameChanged(vscode.debug.activeStackItem);
         if (supported) {
             void Promise.resolve(supported.customRequest('get-arguments')).then(args => {
                 if (args && supported.id === this.activeSession?.id) this.updateSession(supported, args);
             }, () => {});
         }
+    }
+
+    private debugFrameChanged(item: vscode.DebugThread | vscode.DebugStackFrame | undefined): void {
+        if (vscode.workspace.isTrusted && !vscode.env.remoteName && item && 'frameId' in item &&
+            item.session.id === this.activeSession?.id) {
+            this.service.setDebugFrame(item.frameId, (command, args) => item.session.customRequest(command, args));
+        } else this.service.setDebugFrame();
     }
 
     private debugEvent(event: vscode.DebugSessionCustomEvent): void {

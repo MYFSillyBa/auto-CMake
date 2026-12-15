@@ -4,11 +4,11 @@
 
 STM32 Project Helper provides toolchain detection, CMake build and DAPLink flash task configuration, source management, STM32CubeMX MDK-ARM/CMake conversion, and change restoration inside VS Code. It operates on the current local workspace and does not upload projects.
 
-## VS Code v1.6.14
+## VS Code v1.6.15
 
-[Download the Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.14/stm32-project-helper-1.6.14-win32-x64.vsix) · [Release notes](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.14)
+[Download the Windows x64 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.15/stm32-project-helper-1.6.15-win32-x64.vsix) · [Release notes](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.15)
 
-The workbench checks the local toolchain and bundled OpenOCD scripts on startup. Build, Flash, Debug, and other operations check their own dependencies on first use and reuse the results in the same VS Code session. Tool or script changes invalidate the cached checks. Use the workbench refresh button to run the checks again.
+LiveWatch now shows local variables and function parameters from the current Cortex-Debug stack frame. Enter the name in the existing input. Local values update when execution pauses and clear when it resumes. Global and static watches continue to use OpenOCD polling.
 
 **The desktop EXE is no longer maintained.** Future updates ship as VSIX. Desktop [v1.7.1](https://github.com/MYFSillyBa/auto-CMake/releases/tag/v1.7.1) remains available as an archived release.
 
@@ -30,7 +30,9 @@ The **Language** control at the top of the workbench applies to all categories. 
 
 Open **Live Variables** from the workbench or the **STM32 Project Helper** activity bar. The view opens in the sidebar alongside the editor. It uses the active Cortex-Debug session’s OpenOCD Tcl port or detects a standalone local OpenOCD server. If several servers are running, set the port under **Options → Connection and tool settings**.
 
-Enter a global or static variable, a member such as `motor.speed`, an array element such as `samples[0]`, or a pointer expression such as `ptr->speed`. Expand composite values, change the display format from the context menu, or double-click a writable RAM scalar to edit it. In the toolbar, **Refresh rate** defaults to **5 Hz (200 ms)**. Select 2, 5, 10, 20, 30.3, 50, 100, 200, or 1000 Hz, or choose **Unlimited**. A preset sets the minimum time between polling rounds. Actual throughput depends on OpenOCD and the probe. Unlimited starts the next round as soon as the preceding one finishes. Hiding the view or pausing refresh stops sampling. Use a firmware ELF with debug symbols that matches the target. For an extension development session, run `npm run build:live-watch` first.
+Use the same input for any variable name or expression, such as `motor.speed`, `samples[0]`, or `ptr->speed`. At a breakpoint or after a step, LiveWatch automatically looks for matching local variables and parameters in the current Cortex-Debug stack frame. You can add a name before hitting a breakpoint and see its value when the variable comes into scope. Local rows wait for the next pause when execution resumes and indicate when a value has been optimized out. You can expand structures and arrays from either scope.
+
+OpenOCD can read global and static variables while the target runs. Use the context menu to change their display format or double-click a writable RAM scalar to edit it. In the toolbar, **Refresh rate** defaults to **5 Hz (200 ms)**. Select 2, 5, 10, 20, 30.3, 50, 100, 200, or 1000 Hz, or choose **Unlimited**. A preset sets the minimum time between polling rounds. Actual throughput depends on OpenOCD and the probe. Unlimited starts the next round as soon as the preceding one finishes. Hiding the view or pausing refresh stops sampling. Use a firmware ELF with debug symbols that matches the target. For an extension development session, run `npm run build:live-watch` first.
 
 Open **Development environment → Code intelligence** to apply or restore the global fix. It uses clangd as the IntelliSense provider, clears project-specific database arguments from VS Code User settings, and turns off clangd conflict prompts in the active VS Code profile. Workspace settings can override the user settings. Use **Configure clangd for this project** for headers and macros from the selected CMake configuration.
 
@@ -138,11 +140,11 @@ Packaging and Chinese/English UI viewing were completed before delivery. Functio
 | .NET | Included in the VSIX; no separate runtime installation |
 | Build tools | CMake, Ninja and ARM GCC; OpenOCD for script checks and flash tasks |
 
-Download the [v1.6.14 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.14/stm32-project-helper-1.6.14-win32-x64.vsix) (about 10 MB) from the [release page](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.14). The local build output is `artifacts/vsix/stm32-project-helper-1.6.14-win32-x64.vsix`. The package includes a trimmed, self-contained backend and the complete bundled OpenOCD scripts.
+Download the [v1.6.15 VSIX](https://github.com/MYFSillyBa/auto-CMake/releases/download/vscode-v1.6.15/stm32-project-helper-1.6.15-win32-x64.vsix) (about 10 MB) from the [release page](https://github.com/MYFSillyBa/auto-CMake/releases/tag/vscode-v1.6.15). The local build output is `artifacts/vsix/stm32-project-helper-1.6.15-win32-x64.vsix`. The package includes a trimmed, self-contained backend and the complete bundled OpenOCD scripts.
 
 ## Installation and updating
 
-1. Download `stm32-project-helper-1.6.14-win32-x64.vsix`.
+1. Download `stm32-project-helper-1.6.15-win32-x64.vsix`.
 2. Press `Ctrl+Shift+X` in VS Code to open Extensions.
 3. Open the Extensions panel's `…` menu and select **Install from VSIX…**.
 4. Select the downloaded file and reload the window. If no prompt appears, run **Developer: Reload Window** from the Command Palette or restart VS Code.

@@ -30,6 +30,8 @@ export interface WatchNode {
     isRoot: boolean;
     changed: boolean;        // Value changed since last poll
     error?: string;          // Error message if resolution failed
+    frameSource?: 'pending' | 'local';
+    frameReference?: number;
     enumValueNames?: Record<string, string>; // key: integer value (string), value: enum label
     pointerDeref?: boolean;  // Synthetic child node for one-level pointer dereference
     pointerDerefDepth?: number; // Auto-deref nesting depth for pointer chains
@@ -56,6 +58,7 @@ export interface ViewRow {
     isInput: boolean;        // Last row — the add-variable input
     displayFormat: string;
     error?: string;
+    frameLocal?: boolean;
 }
 
 /**
@@ -101,12 +104,13 @@ export function flattenTree(nodes: WatchNode[], depth: number = 0): ViewRow[] {
             value: node.error ? `<${node.error}>` : node.value,
             address: node.address ? `0x${node.address.toString(16).toUpperCase().padStart(8, '0')}` : '',
             typeName: node.typeName,
-            hasChildren: node.children.length > 0,
+            hasChildren: node.children.length > 0 || !!node.frameReference,
             expanded: node.expanded,
             changed: node.changed,
             isInput: false,
             displayFormat: node.displayFormat,
             error: node.error,
+            frameLocal: node.frameSource === 'local',
         });
         if (node.expanded && node.children.length > 0) {
             rows.push(...flattenTree(node.children, depth + 1));

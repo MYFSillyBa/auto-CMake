@@ -1,5 +1,17 @@
 # 更新记录
 
+## VS Code v1.6.15 · 2026-12-15
+
+- LiveWatch 支持从 Cortex-Debug 当前栈帧读取局部变量及函数参数。在原有输入框输入名称即可，支持结构体成员、数组元素和指针成员。
+- 命中断点、单步或切换栈帧时自动取值。继续运行后清除旧值，等待下次暂停。变量超出作用域或被编译器优化时显示对应状态。
+- 全局和静态变量继续通过 OpenOCD 采样，保留原有刷新率档位。
+
+下载 Windows x64 VSIX。在 VS Code 中按 `F1`，执行「扩展：从 VSIX 安装」，选择文件后重新加载窗口。
+
+**English** · LiveWatch now reads local variables and function parameters from the current Cortex-Debug stack frame. Use the existing input to add a name or member expression. Values update at breakpoints, after stepping, and when switching frames. Resuming clears stale local values. Global and static watches continue to use OpenOCD polling.
+
+[与上一版本对比](https://github.com/MYFSillyBa/auto-CMake/compare/vscode-v1.6.14...vscode-v1.6.15)
+
 ## VS Code v1.6.14 · 2026-12-13
 
 - 打开工作台时检测本机工具链和内置 OpenOCD 脚本。编译、烧录、调试等功能首次运行时检查各自所需的工具和脚本依赖。

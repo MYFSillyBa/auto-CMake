@@ -3,6 +3,7 @@ import { OpenOcdTclClient } from '../transport/openOcdTclClient';
 import { GdbSymbolResolver } from '../elf/gdbSymbolResolver';
 import { stat } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
+import { canWatchInFrame, DebugFrame, DebugRequest, FrameValue, frameReadFailed } from './debugFrame';
 import {
     WatchNode,
     DisplayFormat,
@@ -16,6 +17,9 @@ import {
 export type ConnectionState = 'connected' | 'disconnected' | 'connecting';
 export const POLL_INTERVALS = [500, 200, 100, 50, 33, 20, 10, 5, 1, 0] as const;
 export const DEFAULT_POLL_INTERVAL = 200;
+const waitingForFrame = 'Waiting for a paused debug frame';
+const outOfScope = 'Variable is out of scope in the current frame';
+type SavedWatch = string | { name: string; frameLocal: true };
 
 export type ServiceErrorCode =
     | 'connect_failed'
@@ -72,6 +76,7 @@ export class LiveWatchService implements vscode.Disposable {
     private listeners: ((event: ServiceEvent) => void)[] = [];
     private context: vscode.ExtensionContext;
     private disposed: boolean = false;
+    private debugFrame?: DebugFrame;
 
     constructor(context: vscode.ExtensionContext, private readonly environment: Environment) {
         this.context = context;
@@ -86,7 +91,7 @@ export class LiveWatchService implements vscode.Disposable {
         );
 
         // Restore saved watch list
-        const saved = context.workspaceState.get<string[]>('stm32ProjectHelper.liveWatch.variables', []);
+        const saved = context.workspaceState.get<SavedWatch[]>('stm32ProjectHelper.liveWatch.variables', []);
         // We'll resolve these after connection
         this.savedVariables = saved;
 
@@ -106,7 +111,7 @@ export class LiveWatchService implements vscode.Disposable {
         };
     }
 
-    private savedVariables: string[] = [];
+    private savedVariables: SavedWatch[] = [];
     private disposables: vscode.Disposable[] = [];
     private static readonly MIN_VALID_ADDR = 0x10000;
     private static readonly RECONNECT_MIN_MS = 1000;
@@ -164,6 +169,7 @@ export class LiveWatchService implements vscode.Disposable {
         if (visible) {
             this.startPolling();
             this.scheduleReconnect();
+            this.refreshFrameWatches();
         } else this.stopPolling();
     }
 
@@ -232,7 +238,7 @@ export class LiveWatchService implements vscode.Disposable {
         this.connectionState = 'disconnected';
         this.ocd.disconnect();
         this.readFailureBackoff.clear();
-        for (const node of this.watchList) this.clearValues(node);
+        for (const node of this.watchList) if (!node.frameSource) this.clearValues(node);
         this.emitConnection();
     }
 
@@ -254,6 +260,80 @@ export class LiveWatchService implements vscode.Disposable {
 
     // ── Watch management ───────────────────────────────────────
 
+    setDebugFrame(frameId?: number, request?: DebugRequest): void {
+        if (!request && !this.debugFrame) return;
+        this.debugFrame = frameId === undefined || !request ? undefined : new DebugFrame(frameId, request);
+        for (const root of this.watchList) {
+            if (!root.frameSource) continue;
+            root.children = [];
+            root.frameReference = undefined;
+            this.clearValues(root);
+            root.error = this.debugFrame ? 'Reading from the current debug frame' : waitingForFrame;
+        }
+        this.emitTree();
+        this.refreshFrameWatches();
+    }
+
+    private refreshFrameWatches(): void {
+        const frame = this.debugFrame;
+        if (frame && this.visible && !this.paused && !this.disposed) void this.readFrameWatches(frame);
+    }
+
+    private async readFrameWatches(frame: DebugFrame): Promise<void> {
+        for (const root of this.watchList) {
+            if (this.debugFrame !== frame || this.disposed || !this.visible || this.paused) return;
+            if (!root.frameSource) continue;
+            const wasLocal = root.frameSource === 'local';
+            const value = await this.readFrameValue(frame, root);
+            if (this.debugFrame !== frame || this.disposed || this.paused) return;
+            if (!this.watchList.includes(root)) continue;
+            if (value && !wasLocal) this.saveWatchList();
+            if (value && root.expanded && root.frameReference) await this.expandFrameNode(root, frame);
+        }
+        this.emitTree();
+    }
+
+    private async readFrameValue(frame: DebugFrame, node: WatchNode): Promise<boolean> {
+        let value: FrameValue | undefined;
+        try { value = await frame.resolve(node.expression); }
+        catch {
+            if (this.debugFrame === frame && !this.disposed && !this.paused) node.error = frameReadFailed;
+            return false;
+        }
+        if (this.debugFrame !== frame || this.disposed || this.paused) return false;
+        if (!value) { node.error = outOfScope; return false; }
+        if (node.frameSource !== 'local') node.expanded = false;
+        this.applyFrameValue(node, value);
+        return true;
+    }
+
+    private applyFrameValue(node: WatchNode, value: FrameValue): void {
+        node.frameSource = 'local';
+        node.frameReference = value.variablesReference || undefined;
+        node.error = value.error ?? (/^<optimized out>$/i.test(value.value) ? 'Local variable was optimized out'
+            : /^<(?:unavailable|not available)>$/i.test(value.value) ? 'Local variable is unavailable in the current frame' : undefined);
+        node.typeName = value.type || '';
+        node.value = node.error ? '' : value.value;
+        node.changed = true;
+    }
+
+    private async expandFrameNode(node: WatchNode, frame: DebugFrame): Promise<void> {
+        if (!node.frameReference || !node.expanded || node.children.length || node.error) return;
+        try {
+            const children = await frame.children(node.frameReference);
+            if (this.debugFrame !== frame || this.disposed || this.findNodeInList(node.id) !== node || !node.expanded) return;
+            node.children = children.map((value, index) => {
+                const child = createWatchNode(value.name, value.name, '', 0, 0);
+                child.id = `${node.id}/${index}`;
+                this.applyFrameValue(child, value);
+                return child;
+            });
+        } catch {
+            if (this.debugFrame === frame && !this.disposed) node.error = frameReadFailed;
+        }
+        this.emitTree();
+    }
+
     addWatch(variableName: string): Promise<void> {
         return this.symbolOperation(async () => {
             await this.reloadSymbols(false);
@@ -261,12 +341,18 @@ export class LiveWatchService implements vscode.Disposable {
         });
     }
 
-    private async addWatchWithSymbols(variableName: string, save: boolean): Promise<void> {
+    private async addWatchWithSymbols(variableName: string, save: boolean, frameLocal = false): Promise<void> {
         const name = variableName.trim();
-        if (!name || name.length > 240 || this.watchList.length >= 128) { return; }
+        const existing = this.watchList.find(node => node.name === name);
+        if (!name || name.length > 240 || !existing && this.watchList.length >= 128) { return; }
+        const frame = this.debugFrame;
+        const frameNode = canWatchInFrame(name) ? this.makeErrorWatchNode(name, waitingForFrame) : undefined;
+        if (frameNode) frameNode.frameSource = frameLocal ? 'local' : 'pending';
+        const foundInFrame = frame && frameNode && !this.paused && await this.readFrameValue(frame, frameNode);
 
-        // Check duplicate
-        if (this.watchList.some(n => n.name === name)) {
+        if (this.disposed) return;
+        // Retyping a name selects the current local when it shadows an existing global watch.
+        if (existing && (existing.frameSource === 'local' || !foundInFrame)) {
             this.emit({
                 type: 'addWatchResult',
                 addWatchName: name,
@@ -278,9 +364,10 @@ export class LiveWatchService implements vscode.Disposable {
 
         let node: WatchNode;
         let addMessage: string | undefined;
-
+        let hasElfSymbol = false;
         const elfPath = this.getElfPath();
-        if (!elfPath) {
+        if (frameNode && (foundInFrame || frameLocal)) node = frameNode;
+        else if (!elfPath) {
             addMessage = this.elfResolutionIssue ||
                 'No ELF firmware found. Choose a firmware file.';
             node = this.makeErrorWatchNode(name, addMessage);
@@ -291,6 +378,7 @@ export class LiveWatchService implements vscode.Disposable {
                     addMessage = node.error;
                     node = this.makeErrorWatchNode(name, addMessage, node);
                 } else {
+                    hasElfSymbol = true;
                     try {
                         await this.hydratePointerDerefLayouts(node);
                         await this.resolveRuntimePointerChainAddress(node);
@@ -305,13 +393,21 @@ export class LiveWatchService implements vscode.Disposable {
             }
         }
 
+        if (frameNode && !node.frameSource && !hasElfSymbol) {
+            node = frameNode;
+            addMessage = undefined;
+        }
         const setIds = (item: WatchNode, id: string) => {
             item.id = id;
             item.children.forEach((child, index) => setIds(child, `${id}/${index}`));
         };
         setIds(node, JSON.stringify(name));
-        this.watchList.push(node);
+        if (existing && this.watchList.includes(existing)) {
+            this.clearReadBackoffForSubtree(existing);
+            this.watchList[this.watchList.indexOf(existing)] = node;
+        } else this.watchList.push(node);
         this.startPolling();
+        if (node.frameSource && frame !== this.debugFrame) this.refreshFrameWatches();
         this.emitTree();
         this.emit({
             type: 'addWatchResult',
@@ -351,7 +447,9 @@ export class LiveWatchService implements vscode.Disposable {
         this.elfResolutionIssue = detected.message ?? '';
         const changed = this.detectedElfPath !== detected.path || this.activeGdb !== detected.gdb || this.activeFirmwareStamp !== currentStamp;
         if (this.disposed || !force && !changed && !this.savedVariables.length) return;
-        const names = [...new Set([...this.savedVariables, ...this.watchList.map(node => node.name)])];
+        const watches = new Map<string, boolean>();
+        for (const saved of this.savedVariables) watches.set(typeof saved === 'string' ? saved : saved.name, typeof saved !== 'string');
+        for (const node of this.watchList) watches.set(node.name, node.frameSource === 'local');
         this.savedVariables = [];
         this.watchList = [];
         this.revision++;
@@ -360,9 +458,9 @@ export class LiveWatchService implements vscode.Disposable {
         this.activeGdb = detected.gdb;
         this.activeFirmwareStamp = currentStamp;
         this.gdb.updateConfig(detected.gdb, detected.path);
-        for (const name of names) {
+        for (const [name, frameLocal] of watches) {
             if (this.disposed) break;
-            await this.addWatchWithSymbols(name, false);
+            await this.addWatchWithSymbols(name, false, frameLocal);
         }
         this.emitTree();
     }
@@ -731,15 +829,16 @@ export class LiveWatchService implements vscode.Disposable {
 
     toggleExpand(nodeId: string): void {
         const node = this.findNodeInList(nodeId);
-        if (node && node.children.length > 0) {
+        if (node && (node.children.length > 0 || node.frameReference)) {
             node.expanded = !node.expanded;
             this.emitTree();
+            if (node.frameSource === 'local' && this.debugFrame && !this.paused) void this.expandFrameNode(node, this.debugFrame);
         }
     }
 
     setDisplayFormat(nodeId: string, format: DisplayFormat): void {
         const node = this.findNodeInList(nodeId);
-        if (node) {
+        if (node && !node.frameSource) {
             node.displayFormat = format;
             // Re-format only when we have a trustworthy raw value.
             if (!node.hasRawValue) {
@@ -830,7 +929,7 @@ export class LiveWatchService implements vscode.Disposable {
 
     private schedulePoll(idle: boolean): void {
         if (this.cancelPoll || this.polling || !this.visible || this.paused || this.disposed ||
-            !this.watchList.length || this.connectionState !== 'connected') return;
+            !this.watchList.some(node => !node.frameSource) || this.connectionState !== 'connected') return;
         const run = () => { this.cancelPoll = null; void this.pollOnce(); };
         const delay = Math.max(idle ? 120 : 0, this.lastPollStarted + this.pollInterval - performance.now());
         if (delay > 0) { const timer = setTimeout(run, Math.ceil(delay)); this.cancelPoll = () => clearTimeout(timer); }
@@ -844,7 +943,8 @@ export class LiveWatchService implements vscode.Disposable {
 
     togglePause(): void {
         this.paused = !this.paused;
-        if (this.paused) this.stopPolling(); else this.startPolling();
+        if (this.paused) this.stopPolling();
+        else { this.startPolling(); this.refreshFrameWatches(); }
         this.emit({ type: 'pauseChange', paused: this.paused });
     }
 
@@ -864,6 +964,7 @@ export class LiveWatchService implements vscode.Disposable {
             let anyChanged = false;
             for (const root of this.watchList) {
                 if (generation !== this.revision || !this.visible || this.paused) break;
+                if (root.frameSource) continue;
                 const originalAddress = root.address;
                 if (root.error) {
                     const recovered = await this.tryRecoverWatch(root);
@@ -1192,7 +1293,7 @@ export class LiveWatchService implements vscode.Disposable {
     // ── Persistence ────────────────────────────────────────────
 
     private saveWatchList(): void {
-        const names = this.watchList.map(n => n.name);
+        const names: SavedWatch[] = this.watchList.map(node => node.frameSource === 'local' ? { name: node.name, frameLocal: true } : node.name);
         void this.context.workspaceState.update('stm32ProjectHelper.liveWatch.variables', names);
     }
 
